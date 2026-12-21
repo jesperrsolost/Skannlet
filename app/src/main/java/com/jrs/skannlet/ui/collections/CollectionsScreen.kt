@@ -5,7 +5,6 @@ import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.jrs.skannlet.R
@@ -62,17 +61,22 @@ fun CollectionsRoute(
     onUnlockCollection: (String) -> Unit,
     onDeleteCollection: (String) -> Unit,
     onSetActiveUser: (String) -> Unit,
+    onSelectUserForNewCollection: suspend (String) -> String?,
     modifier: Modifier = Modifier,
 ) {
     var showCreateDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingCollectionName by rememberSaveable { mutableStateOf<String?>(null) }
     var showUserPicker by rememberSaveable { mutableStateOf(false) }
+    var showNewCollectionUserPicker by rememberSaveable { mutableStateOf(false) }
+    var pendingUserId by rememberSaveable { mutableStateOf<String?>(null) }
+    var userSelectionError by rememberSaveable { mutableStateOf<String?>(null) }
     var deleteCollectionId by rememberSaveable { mutableStateOf<String?>(null) }
     val deleteCollection = uiState.items.firstOrNull { it.id == deleteCollectionId }
 
     CollectionsScreen(
         uiState = uiState,
         activeUserName = activeUserName,
-        onCreateClick = { showCreateDialog = true },
+        onCreateClick = { showNewCollectionUserPicker = true },
         onChangeUserClick = { showUserPicker = true },
         onOpenCollection = onOpenCollection,
         onSetActiveCollection = onSetActiveCollection,
@@ -83,13 +87,68 @@ fun CollectionsRoute(
         modifier = modifier,
     )
 
+    LaunchedEffect(pendingUserId) {
+        val userId = pendingUserId ?: return@LaunchedEffect
+        val error = onSelectUserForNewCollection(userId)
+        pendingUserId = null
+        if (error == null) {
+            showNewCollectionUserPicker = false
+            showCreateDialog = true
+        } else {
+            userSelectionError = error
+        }
+    }
+
+    if (showNewCollectionUserPicker) {
+        UserPickerDialog(
+            users = users,
+            title = "Velg aktiv bruker",
+            allowActiveUserSelection = true,
+            selectionEnabled = pendingUserId == null,
+            errorMessage = userSelectionError,
+            onSelectUser = { userId ->
+                userSelectionError = null
+                pendingUserId = userId
+            },
+            onDismiss = {
+                pendingUserId = null
+                userSelectionError = null
+                showNewCollectionUserPicker = false
+            },
+        )
+    }
+
     if (showCreateDialog) {
         CreateCollectionDialog(
-            onConfirm = { name, isReturn ->
+            onConfirm = { name ->
                 showCreateDialog = false
-                onCreateCollection(name, isReturn)
+                pendingCollectionName = name
             },
             onDismiss = { showCreateDialog = false },
+        )
+    }
+
+    pendingCollectionName?.let { name ->
+        AlertDialog(
+            onDismissRequest = withUserActivity { pendingCollectionName = null },
+            title = { Text("Velg prosjekttype") },
+            confirmButton = {
+                Button(onClick = withUserActivity {
+                    pendingCollectionName = null
+                    onCreateCollection(name, false)
+                }) { Text("Utlevering") }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = withUserActivity { pendingCollectionName = null }) {
+                        Text("Avbryt")
+                    }
+                    TextButton(onClick = withUserActivity {
+                        pendingCollectionName = null
+                        onCreateCollection(name, true)
+                    }) { Text("Retur") }
+                }
+            },
         )
     }
 
@@ -139,49 +198,30 @@ fun CollectionsRoute(
 
 @Composable
 private fun CreateCollectionDialog(
-    onConfirm: (String, Boolean) -> Unit,
+    onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val recordUserActivity = LocalUserActivity.current
     var name by rememberSaveable { mutableStateOf("") }
-    var isReturn by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = withUserActivity(onDismiss),
         title = { Text("Nytt prosjekt") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { recordUserActivity(); name = it },
-                    label = { Text("Navn på prosjekt") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .toggleable(
-                            value = isReturn,
-                            role = Role.Checkbox,
-                            onValueChange = { recordUserActivity(); isReturn = it },
-                        ),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(
-                        checked = isReturn,
-                        onCheckedChange = null,
-                    )
-                    Text("Merk som retur")
-                }
-            }
+            OutlinedTextField(
+                value = name,
+                onValueChange = { recordUserActivity(); name = it },
+                label = { Text("Navn på prosjekt") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
         },
         confirmButton = {
             Button(
                 enabled = name.trim().isNotEmpty(),
-                onClick = withUserActivity { onConfirm(name.trim(), isReturn) },
+                onClick = withUserActivity { onConfirm(name.trim()) },
             ) {
-                Text("Opprett")
+                Text("Neste")
             }
         },
         dismissButton = {

@@ -18,18 +18,21 @@ fun UserPickerDialog(
     title: String = "Bytt bruker",
     allowActiveUserSelection: Boolean = false,
     dismissible: Boolean = true,
+    selectionEnabled: Boolean = true,
+    errorMessage: String? = null,
 ) {
     AlertDialog(
         onDismissRequest = withUserActivity { if (dismissible) onDismiss() },
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (errorMessage != null) Text(errorMessage)
                 if (users.isEmpty()) {
                     Text("Ingen brukere er opprettet.")
                 } else {
                     users.forEach { user ->
                         TextButton(
-                            enabled = allowActiveUserSelection || !user.isActive,
+                            enabled = selectionEnabled && (allowActiveUserSelection || !user.isActive),
                             onClick = withUserActivity { onSelectUser(user.id) },
                         ) {
                             Text(if (user.isActive) "${user.name} (aktiv)" else user.name)

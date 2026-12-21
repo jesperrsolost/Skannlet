@@ -119,6 +119,21 @@ class RoomStorageTest {
         assertEquals(1f, snapshot.rows.single { it.barcode == "456" }.quantity)
     }
 
+    @Test fun createdProjectRecordsSelectedUser() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val documents = object : BackupDocumentIo {
+            override suspend fun read(uri: Uri): ByteArray = error("unused")
+            override suspend fun write(uri: Uri, bytes: ByteArray) = error("unused")
+        }
+        val repository = ScannerRepository(context, storage, CsvExporter(context), DefaultAppDataBackupCodec, documents, Dispatchers.Default)
+        repository.addUser("Alice")
+        repository.addUser("Bob")
+        val alice = repository.loadSnapshot().value.users.single { it.name == "Alice" }
+        repository.setActiveUser(alice.id)
+        val projectId = requireNotNull(repository.createCollection("New project", false).value)
+        assertEquals("Alice", repository.loadSnapshot().value.collections.single { it.id == projectId }.creatorName)
+    }
+
     @Test fun migratesVersionOneWithoutLosingRows() {
         val name = "migration-test"
         migrations.createDatabase(name, 1).apply {

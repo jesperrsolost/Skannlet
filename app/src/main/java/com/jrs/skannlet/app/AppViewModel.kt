@@ -103,6 +103,18 @@ class AppViewModel internal constructor(
         mutate { repository.setActiveUser(userId) }
     }
 
+    suspend fun selectUserForNewCollection(userId: String): String? = actionMutex.withLock {
+        try {
+            val result = repository.setActiveUser(userId)
+            val activeUserId = repository.loadSnapshot().value.activeUserId
+            refresh(messageOverride = result.message)
+            if (activeUserId == userId) null else result.message ?: "Brukeren kunne ikke aktiveres."
+        } catch (exception: Exception) {
+            if (exception is CancellationException) throw exception
+            "Brukeren kunne ikke aktiveres."
+        }
+    }
+
     fun onChargingStateChanged(isCharging: Boolean) {
         chargingSessionTracker.onChargingChanged(isCharging)
         updateSelectionRequired()

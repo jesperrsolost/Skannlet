@@ -65,6 +65,7 @@ fun AppNavGraph(
                 onUnlockCollection = viewModel::unlockCollection,
                 onDeleteCollection = viewModel::deleteCollection,
                 onSetActiveUser = viewModel::setActiveUser,
+                onSelectUserForNewCollection = viewModel::selectUserForNewCollection,
             )
         }
         composable(AppRoutes.Scan) {
