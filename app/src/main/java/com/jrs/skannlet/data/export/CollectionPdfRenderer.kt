@@ -40,7 +40,8 @@ internal class CollectionPdfRenderer(context: Context) {
                     pageNumber++
                     page = pdfDocument.startCollectionPage(pageNumber).also { unfinishedPage = it }
                     canvas = page.canvas
-                    y = drawTableHeader(canvas, PAGE_MARGIN)
+                    y = drawDocumentHeader(canvas, document, logo)
+                    y = drawTableHeader(canvas, y)
                 }
                 drawRow(canvas, row, y, rowHeight)
                 y += rowHeight
