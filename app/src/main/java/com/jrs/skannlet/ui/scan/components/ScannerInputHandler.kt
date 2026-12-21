@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.scan.components
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -27,6 +29,7 @@ fun ScannerInputHandler(
     onScan: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var input by rememberSaveable { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
 
@@ -48,7 +51,7 @@ fun ScannerInputHandler(
 
     OutlinedTextField(
         value = input,
-        onValueChange = { value ->
+        onValueChange = { value -> recordUserActivity();
             if (!enabled) return@OutlinedTextField
             val endIndex = value.indexOfFirst { it == '\n' || it == '\r' }
             if (endIndex >= 0) {

@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.collections
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
@@ -138,6 +140,7 @@ private fun CreateCollectionDialog(
     onConfirm: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var name by rememberSaveable { mutableStateOf("") }
     var isReturn by rememberSaveable { mutableStateOf(false) }
 
@@ -148,7 +151,7 @@ private fun CreateCollectionDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { recordUserActivity(); name = it },
                     label = { Text("Navn på prosjekt") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -159,7 +162,7 @@ private fun CreateCollectionDialog(
                         .toggleable(
                             value = isReturn,
                             role = Role.Checkbox,
-                            onValueChange = { isReturn = it },
+                            onValueChange = { recordUserActivity(); isReturn = it },
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -274,9 +277,10 @@ private fun CollectionSearchField(
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     OutlinedTextField(
         value = query,
-        onValueChange = onQueryChange,
+        onValueChange = { recordUserActivity(); onQueryChange(it) },
         label = { Text("Søk i prosjekter") },
         singleLine = true,
         modifier = modifier.fillMaxWidth(),

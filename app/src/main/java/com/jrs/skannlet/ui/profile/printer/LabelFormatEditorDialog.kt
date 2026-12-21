@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.profile.printer
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -38,6 +40,7 @@ internal fun LabelFormatEditorDialog(
     onSave: (LabelFormat) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var name by rememberSaveable(initialFormat.id) { mutableStateOf(initialFormat.name) }
     var width by rememberSaveable(initialFormat.id) {
         mutableStateOf(initialFormat.widthMm.toEditableNumber())
@@ -98,18 +101,18 @@ internal fun LabelFormatEditorDialog(
                 )
                 FormatTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { recordUserActivity(); name = it },
                     label = "Navn",
                     keyboardType = KeyboardType.Text,
                 )
                 FormatTextField(
                     value = width,
-                    onValueChange = { width = it.toDecimalInput() },
+                    onValueChange = { recordUserActivity(); width = it.toDecimalInput() },
                     label = "Bredde (mm)",
                 )
                 FormatTextField(
                     value = height,
-                    onValueChange = { height = it.toDecimalInput() },
+                    onValueChange = { recordUserActivity(); height = it.toDecimalInput() },
                     label = "Høyde (mm)",
                 )
                 Text(
@@ -139,7 +142,7 @@ internal fun LabelFormatEditorDialog(
                 if (mediaTracking != LabelMediaTracking.Continuous) {
                     FormatTextField(
                         value = trackingHeight,
-                        onValueChange = { trackingHeight = it.toDecimalInput() },
+                        onValueChange = { recordUserActivity(); trackingHeight = it.toDecimalInput() },
                         label = when (mediaTracking) {
                             LabelMediaTracking.Gap -> "Mellomrom (mm)"
                             LabelMediaTracking.BlackMark -> "Svartmerkehøyde (mm)"
@@ -149,12 +152,12 @@ internal fun LabelFormatEditorDialog(
                 }
                 FormatTextField(
                     value = barcodeHeight,
-                    onValueChange = { barcodeHeight = it.toDecimalInput() },
+                    onValueChange = { recordUserActivity(); barcodeHeight = it.toDecimalInput() },
                     label = "Strekkodehøyde (mm)",
                 )
                 FormatTextField(
                     value = moduleWidth,
-                    onValueChange = { moduleWidth = it.filter(Char::isDigit).take(1) },
+                    onValueChange = { recordUserActivity(); moduleWidth = it.filter(Char::isDigit).take(1) },
                     label = "Modulbredde (punkter)",
                     keyboardType = KeyboardType.Number,
                 )
@@ -190,9 +193,10 @@ private fun FormatTextField(
     label: String,
     keyboardType: KeyboardType = KeyboardType.Decimal,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { recordUserActivity(); onValueChange(it) },
         label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),

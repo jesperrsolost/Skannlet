@@ -10,11 +10,10 @@ import com.jrs.skannlet.data.importer.ProductCsvImportException
 import com.jrs.skannlet.data.importer.ProductCsvImporter
 import com.jrs.skannlet.data.model.AppUser
 import com.jrs.skannlet.data.model.MAX_SCAN_ROW_COMMENT_LENGTH
-import com.jrs.skannlet.data.model.Product
 import com.jrs.skannlet.data.model.ScanCollection
 import com.jrs.skannlet.data.model.ScanRow
 import com.jrs.skannlet.data.model.StoredAppState
-import com.jrs.skannlet.data.storage.LocalJsonStorage
+import com.jrs.skannlet.data.storage.RoomStorage
 import com.jrs.skannlet.data.storage.StoredData
 import com.jrs.skannlet.data.storage.StorageReadResult
 import com.jrs.skannlet.util.formatQuantity
@@ -25,15 +24,13 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 data class AppSnapshot(
     val users: List<AppUser>,
     val collections: List<ScanCollection>,
     val rows: List<ScanRow>,
-    val products: List<Product>,
+    val productCount: Int,
     val activeUserId: String?,
     val activeCollectionId: String?,
     val nextCollectionProjectNumber: Int,
@@ -139,7 +136,7 @@ interface ScannerRepositoryContract {
 
 class ScannerRepository internal constructor(
     private val appContext: Context,
-    private val storage: LocalJsonStorage,
+    private val storage: RoomStorage,
     private val exporter: CsvExporter,
     private val backupCodec: AppDataBackupCodec,
     private val backupDocumentIo: BackupDocumentIo,
@@ -147,16 +144,14 @@ class ScannerRepository internal constructor(
 ) : ScannerRepositoryContract {
     constructor(context: Context) : this(
         appContext = context.applicationContext,
-        storage = LocalJsonStorage(context),
+        storage = RoomStorage(context),
         exporter = CsvExporter(context),
         backupCodec = DefaultAppDataBackupCodec,
         backupDocumentIo = ContentResolverBackupDocumentIo(context, Dispatchers.IO),
         defaultDispatcher = Dispatchers.Default,
     )
 
-    private val mutex = Mutex()
-
-    override suspend fun loadSnapshot(): RepositoryResult<AppSnapshot> = mutex.withLock {
+    override suspend fun loadSnapshot(): RepositoryResult<AppSnapshot> = storage.withLock {
         loadSnapshotLocked()
     }
 
@@ -164,7 +159,7 @@ class ScannerRepository internal constructor(
         uri: Uri,
         appVersion: String,
     ): RepositoryResult<Unit> {
-        val data = mutex.withLock { storage.readAllForBackup() }
+        val data = storage.withLock { storage.readAllForBackup() }
         val backup = buildBackupOnDispatcher(
             codec = backupCodec,
             data = data,
@@ -179,11 +174,11 @@ class ScannerRepository internal constructor(
     override suspend fun restoreAppDataBackup(uri: Uri): RepositoryResult<Unit> {
         val bytes = backupDocumentIo.read(uri)
         val restored = parseBackupOnDispatcher(backupCodec, bytes, defaultDispatcher)
-        mutex.withLock { storage.replaceAll(restored) }
+        storage.restore(restored)
         return RepositoryResult(Unit, "Sikkerhetskopien er gjenopprettet.")
     }
 
-    override suspend fun addUser(name: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun addUser(name: String): RepositoryResult<Unit> = storage.withLock {
         val normalizedName = name.trim()
         if (normalizedName.isBlank()) return@withLock RepositoryResult(Unit, "Skriv inn navn.")
 
@@ -197,7 +192,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Aktiv bruker: ${user.name}")
     }
 
-    override suspend fun setActiveUser(userId: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun setActiveUser(userId: String): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         val user = read.data.users.firstOrNull { it.id == userId }
             ?: return@withLock RepositoryResult(Unit, "Brukeren finnes ikke.")
@@ -205,7 +200,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Aktiv bruker: ${user.name}")
     }
 
-    override suspend fun deleteUser(userId: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun deleteUser(userId: String): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         val user = read.data.users.firstOrNull { it.id == userId }
             ?: return@withLock RepositoryResult(Unit, "Brukeren finnes ikke.")
@@ -224,7 +219,7 @@ class ScannerRepository internal constructor(
     override suspend fun createCollection(
         name: String,
         isReturn: Boolean,
-    ): RepositoryResult<String?> = mutex.withLock {
+    ): RepositoryResult<String?> = storage.withLock {
         val normalizedName = name.trim()
         if (normalizedName.isBlank()) return@withLock RepositoryResult(null, "Skriv inn navn på samling.")
 
@@ -253,7 +248,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(collection.id, "Aktiv samling: ${collection.name}")
     }
 
-    override suspend fun setNextCollectionProjectNumber(projectNumber: Int): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun setNextCollectionProjectNumber(projectNumber: Int): RepositoryResult<Unit> = storage.withLock {
         val read = readAllWithProjectNumbers()
         val minimumProjectNumber = collectionsNextProjectNumber(read.data.collections)
         val nextProjectNumber = maxOf(projectNumber, minimumProjectNumber, 1)
@@ -267,7 +262,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, message)
     }
 
-    override suspend fun setActiveCollection(collectionId: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun setActiveCollection(collectionId: String): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         val collection = read.data.collections.firstOrNull { it.id == collectionId }
             ?: return@withLock RepositoryResult(Unit, "Samlingen finnes ikke.")
@@ -278,7 +273,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Aktiv samling: ${collection.name}")
     }
 
-    override suspend fun renameCollection(collectionId: String, name: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun renameCollection(collectionId: String, name: String): RepositoryResult<Unit> = storage.withLock {
         val normalizedName = name.trim()
         if (normalizedName.isBlank()) return@withLock RepositoryResult(Unit, "Skriv inn nytt navn.")
 
@@ -306,7 +301,7 @@ class ScannerRepository internal constructor(
     override suspend fun setCollectionReturnStatus(
         collectionId: String,
         isReturn: Boolean,
-    ): RepositoryResult<Unit> = mutex.withLock {
+    ): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         val result = updateCollectionReturnStatus(
             collections = read.data.collections,
@@ -329,7 +324,7 @@ class ScannerRepository internal constructor(
         )
     }
 
-    override suspend fun lockCollection(collectionId: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun lockCollection(collectionId: String): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         val result = lockCollectionState(
             collections = read.data.collections,
@@ -352,7 +347,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Prosjektet er låst.")
     }
 
-    override suspend fun unlockCollection(collectionId: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun unlockCollection(collectionId: String): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         var found = false
         val now = System.currentTimeMillis()
@@ -369,7 +364,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Prosjektet er låst opp.")
     }
 
-    override suspend fun deleteCollection(collectionId: String): RepositoryResult<DeletedCollection?> = mutex.withLock {
+    override suspend fun deleteCollection(collectionId: String): RepositoryResult<DeletedCollection?> = storage.withLock {
         val read = storage.readAll()
         val collectionIndex = read.data.collections.indexOfFirst { it.id == collectionId }
         if (collectionIndex < 0) return@withLock RepositoryResult(null, "Samlingen finnes ikke.")
@@ -399,7 +394,7 @@ class ScannerRepository internal constructor(
         )
     }
 
-    override suspend fun restoreCollection(deleted: DeletedCollection): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun restoreCollection(deleted: DeletedCollection): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         if (read.data.collections.any { it.id == deleted.collection.id }) {
             return@withLock RepositoryResult(Unit, "Samlingen finnes allerede.")
@@ -429,72 +424,45 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Slettingen ble angret.")
     }
 
-    override suspend fun scanBarcode(rawBarcode: String): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun scanBarcode(rawBarcode: String): RepositoryResult<Unit> = storage.withLock {
         val barcode = rawBarcode.trim()
         if (barcode.isBlank()) return@withLock RepositoryResult(Unit)
 
-        val read = storage.readAll()
-        val activeCollectionId = read.data.appState.activeCollectionId
+        val activeCollectionId = storage.scanState().activeCollectionId
             ?: return@withLock RepositoryResult(Unit, "Velg en aktiv samling før skanning.")
-        val collection = read.data.collections.firstOrNull { it.id == activeCollectionId }
+        val collection = storage.collectionById(activeCollectionId)
             ?: return@withLock RepositoryResult(Unit, "Aktiv samling finnes ikke lenger.")
-        if (collection.isLocked) {
+        if (collection.value.isLocked) {
             return@withLock RepositoryResult(Unit, "Prosjektet er låst. Lås det opp før scanning.")
         }
 
-        val productName = read.data.products.firstOrNull { it.barcode == barcode }?.productName
-            ?: UNKNOWN_PRODUCT
+        val productName = storage.productByBarcode(barcode)?.productName ?: UNKNOWN_PRODUCT
         val quantityLocked = barcode.isUniqueBarcode()
         val now = System.currentTimeMillis()
-
-        val existingRow = read.data.rows.firstOrNull { row ->
-            row.collectionId == activeCollectionId && row.barcode == barcode
-        }
+        val existingRow = storage.rowByBarcode(activeCollectionId, barcode)
         if (quantityLocked && existingRow != null) {
             return@withLock RepositoryResult(Unit, "Unik vare er allerede skannet: $barcode")
         }
-        if (!quantityLocked && existingRow != null) {
-            val nextQuantity = existingRow.quantity + 1f
-            val updatedRows = read.data.rows.map { row ->
-                if (row.id == existingRow.id) {
-                    row.copy(
-                        productName = productName,
-                        quantity = nextQuantity,
-                    )
-                } else {
-                    row
-                }
-            }
-            val updatedCollections = read.data.collections.map {
-                if (it.id == collection.id) it.copy(updatedAt = now) else it
-            }
-
-            storage.saveRows(updatedRows)
-            storage.saveCollections(updatedCollections)
+        if (existingRow != null) {
+            val nextQuantity = existingRow.value.quantity + 1f
+            storage.updateRow(existingRow.copy(value = existingRow.value.copy(
+                productName = productName, quantity = nextQuantity,
+            )))
+            storage.updateCollection(collection.copy(value = collection.value.copy(updatedAt = now)))
             return@withLock RepositoryResult(
-                Unit,
-                "Registrert: $barcode (antall: ${formatQuantity(nextQuantity)})",
+                Unit, "Registrert: $barcode (antall: ${formatQuantity(nextQuantity)})",
             )
         }
 
-        val row = ScanRow(
-            id = newId(),
-            collectionId = activeCollectionId,
-            barcode = barcode,
-            productName = productName,
-            quantity = 1f,
-            quantityLocked = quantityLocked,
-            createdAt = now,
-        )
-        val updatedCollections = read.data.collections.map {
-            if (it.id == collection.id) it.copy(updatedAt = now) else it
-        }
-        storage.saveRows(read.data.rows + row)
-        storage.saveCollections(updatedCollections)
+        storage.appendRow(ScanRow(
+            id = newId(), collectionId = activeCollectionId, barcode = barcode,
+            productName = productName, quantity = 1f, quantityLocked = quantityLocked, createdAt = now,
+        ))
+        storage.updateCollection(collection.copy(value = collection.value.copy(updatedAt = now)))
         RepositoryResult(Unit, "Registrert: $barcode")
     }
 
-    override suspend fun updateQuantity(rowId: String, quantity: Float): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun updateQuantity(rowId: String, quantity: Float): RepositoryResult<Unit> = storage.withLock {
         val safeQuantity = quantity.normalizedQuantityOrNull()
             ?: return@withLock RepositoryResult(Unit, "Antall må være større enn 0 med maks tre desimaler.")
         val read = storage.readAll()
@@ -534,7 +502,7 @@ class ScannerRepository internal constructor(
     override suspend fun updateScanRowComment(
         rowId: String,
         comment: String,
-    ): RepositoryResult<Unit> = mutex.withLock {
+    ): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         when (
             val result = updateScanRowCommentState(
@@ -559,7 +527,7 @@ class ScannerRepository internal constructor(
         }
     }
 
-    override suspend fun deleteScanRow(rowId: String): RepositoryResult<DeletedScanRow?> = mutex.withLock {
+    override suspend fun deleteScanRow(rowId: String): RepositoryResult<DeletedScanRow?> = storage.withLock {
         val read = storage.readAll()
         val rowIndex = read.data.rows.indexOfFirst { it.id == rowId }
         if (rowIndex < 0) return@withLock RepositoryResult(null, "Raden finnes ikke.")
@@ -579,7 +547,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(DeletedScanRow(row = row, rowIndex = rowIndex), "Raden er slettet.")
     }
 
-    override suspend fun restoreScanRow(deleted: DeletedScanRow): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun restoreScanRow(deleted: DeletedScanRow): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         if (read.data.rows.any { it.id == deleted.row.id }) {
             return@withLock RepositoryResult(Unit, "Raden finnes allerede.")
@@ -598,7 +566,7 @@ class ScannerRepository internal constructor(
         RepositoryResult(Unit, "Slettingen ble angret.")
     }
 
-    override suspend fun exportCollection(collectionId: String): RepositoryResult<ExportedCsv?> = mutex.withLock {
+    override suspend fun exportCollection(collectionId: String): RepositoryResult<ExportedCsv?> = storage.withLock {
         val snapshotResult = loadSnapshotLocked()
         val snapshot = snapshotResult.value
         val activeUser = snapshot.users.firstOrNull { it.id == snapshot.activeUserId }
@@ -635,8 +603,9 @@ class ScannerRepository internal constructor(
         RepositoryResult(exported, snapshotResult.message ?: "Prosjektet er eksportert og låst.")
     }
 
-    override suspend fun importProducts(uri: Uri): RepositoryResult<Unit> = mutex.withLock {
-        try {
+    override suspend fun importProducts(uri: Uri): RepositoryResult<Unit> {
+        return try {
+            storage.withLock {
             val importResult = withContext(Dispatchers.IO) {
                 val csvBytes = appContext.contentResolver.openInputStream(uri)
                     ?.use { it.readBytes() }
@@ -671,6 +640,7 @@ class ScannerRepository internal constructor(
                 Unit,
                 "Importerte ${importResult.products.size} produkter. Oppdaterte $updatedRowsCount skannede rader.$skippedText",
             )
+            }
         } catch (exception: ProductCsvImportException) {
             RepositoryResult(Unit, exception.message ?: "Produktlisten kunne ikke importeres.")
         } catch (exception: Exception) {
@@ -679,7 +649,7 @@ class ScannerRepository internal constructor(
         }
     }
 
-    override suspend fun deleteProducts(): RepositoryResult<Unit> = mutex.withLock {
+    override suspend fun deleteProducts(): RepositoryResult<Unit> = storage.withLock {
         val read = storage.readAll()
         if (read.data.products.isEmpty()) {
             return@withLock RepositoryResult(Unit, "Ingen produktliste å slette.")
@@ -733,7 +703,7 @@ class ScannerRepository internal constructor(
                 users = users,
                 collections = collections,
                 rows = read.data.rows.sortedByDescending { it.createdAt },
-                products = read.data.products,
+                productCount = storage.productCount(),
                 activeUserId = validActiveUserId,
                 activeCollectionId = validActiveCollectionId,
                 nextCollectionProjectNumber = read.data.appState.nextCollectionProjectNumber,
@@ -743,7 +713,7 @@ class ScannerRepository internal constructor(
     }
 
     private suspend fun readAllWithProjectNumbers(): StorageReadResult {
-        val read = storage.readAll()
+        val read = storage.readSummary()
         val collections = read.data.collections.withStableProjectNumbers()
         val nextProjectNumber = maxOf(
             read.data.appState.nextCollectionProjectNumber,

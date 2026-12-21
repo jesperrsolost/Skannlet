@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -30,6 +31,7 @@ fun ProfileScreen(
     onAboutClick: () -> Unit,
     onConfigurePrinterClick: () -> Unit,
     onSetProjectNumberClick: () -> Unit,
+    onSetInactivityTimeoutClick: () -> Unit,
     onSetActiveUser: (String) -> Unit,
     onImportProductsClick: () -> Unit,
     onDeleteProductsClick: () -> Unit,
@@ -51,6 +53,11 @@ fun ProfileScreen(
             )
         }
         item { ActiveUserCard(activeUserName = uiState.activeUserName) }
+        item {
+            OutlinedButton(onClick = onSetInactivityTimeoutClick) {
+                Text("Tidsavbrudd for brukervalg: ${uiState.inactivityTimeoutMinutes} min")
+            }
+        }
         item {
             ProductImportCard(
                 productCount = uiState.productCount,
@@ -104,6 +111,7 @@ private fun ProfileScreenPreview() {
         onAboutClick = {},
         onConfigurePrinterClick = {},
         onSetProjectNumberClick = {},
+        onSetInactivityTimeoutClick = {},
         onSetActiveUser = {},
         onImportProductsClick = {},
         onDeleteProductsClick = {},

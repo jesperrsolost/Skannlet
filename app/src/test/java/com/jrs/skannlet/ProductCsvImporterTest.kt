@@ -54,6 +54,13 @@ class ProductCsvImporterTest {
     }
 
     @Test
+    fun rejectsUnterminatedQuotedProduct() {
+        assertThrows(ProductCsvImportException::class.java) {
+            ProductCsvImporter.parse("Produktnr.;Produkt\n123;\"broken\n456;other")
+        }
+    }
+
+    @Test
     fun throwsWhenRequiredColumnsAreMissing() {
         val csv = "Produktnr.;Navn\n123;Mangler produktkolonne"
 

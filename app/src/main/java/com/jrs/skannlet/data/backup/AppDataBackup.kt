@@ -73,10 +73,14 @@ internal fun buildAppDataBackup(
         },
     )
 
+    val manifestBytes = BackupJson.encodeToString(manifest).encodeToByteArray()
+    require(files.values.sumOf { it.size.toLong() } + manifestBytes.size <= MAX_BACKUP_BYTES) {
+        "Appdataene er for store til én sikkerhetskopi."
+    }
     return ByteArrayOutputStream().use { output ->
         ZipOutputStream(output).use { zip ->
             zip.putNextEntry(ZipEntry("manifest.json"))
-            zip.write(BackupJson.encodeToString(manifest).encodeToByteArray())
+            zip.write(manifestBytes)
             zip.closeEntry()
             files.forEach { (name, bytes) ->
                 zip.putNextEntry(ZipEntry(name))
@@ -84,7 +88,7 @@ internal fun buildAppDataBackup(
                 zip.closeEntry()
             }
         }
-        output.toByteArray()
+        output.toByteArray().also { require(it.size <= MAX_BACKUP_BYTES) { "Sikkerhetskopien er for stor." } }
     }
 }
 
@@ -141,7 +145,7 @@ internal fun parseAppDataBackup(bytes: ByteArray): StoredData {
     ).also(::validateBackupReferences)
 }
 
-private fun validateBackupReferences(data: StoredData) {
+internal fun validateBackupReferences(data: StoredData) {
     require(data.users.map { it.id }.distinct().size == data.users.size) { "Duplikate bruker-ID-er." }
     require(data.collections.map { it.id }.distinct().size == data.collections.size) { "Duplikate prosjekt-ID-er." }
     require(data.rows.map { it.id }.distinct().size == data.rows.size) { "Duplikate rad-ID-er." }

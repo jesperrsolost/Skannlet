@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.components
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
@@ -24,6 +26,7 @@ fun NameInputDialog(
     onDismiss: (() -> Unit)? = null,
     initialValue: String = "",
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var value by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
 
     AlertDialog(
@@ -33,7 +36,7 @@ fun NameInputDialog(
             Column {
                 OutlinedTextField(
                     value = value,
-                    onValueChange = { value = it },
+                    onValueChange = { recordUserActivity(); value = it },
                     label = { Text(label) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),

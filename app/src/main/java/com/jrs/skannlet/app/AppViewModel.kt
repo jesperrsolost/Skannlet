@@ -36,16 +36,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class AppViewModel(
+class AppViewModel internal constructor(
     private val repository: ScannerRepositoryContract,
     private val labelPrinterManager: LabelPrinterManagerContract,
     private val appUpdateManager: AppUpdateManagerContract,
+    private val inactivitySettings: InactivitySettings,
 ) : ViewModel() {
     private var selectedCollectionId: String? = null
     private val chargingSessionTracker = ChargingSessionTracker()
+    private val inactivityTracker = InactivityTracker(inactivitySettings.timeoutMinutes(), inactivitySettings.lastActivity(currentActivityTime()))
+    private var inactivityJob: Job? = null
     private val actionMutex = Mutex()
     private val pendingDeletionUndos = mutableMapOf<String, PendingDeletionUndo>()
     private var updateDownloadJob: Job? = null
@@ -54,6 +58,7 @@ class AppViewModel(
     private val _uiState = MutableStateFlow(
         AppUiState(
             labelPrinter = LabelPrinterUiState(settings = labelPrinterManager.loadSettings()),
+            profile = ProfileUiState(inactivityTimeoutMinutes = inactivityTracker.timeoutMinutes),
         ),
     )
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
@@ -62,6 +67,7 @@ class AppViewModel(
     val effects: Flow<AppEffect> = _effects.receiveAsFlow()
 
     init {
+        checkInactivity()
         launchSerialized {
             refresh()
         }
@@ -96,10 +102,42 @@ class AppViewModel(
     }
 
     fun onChargingStateChanged(isCharging: Boolean) {
-        val selectionRequired = chargingSessionTracker.onChargingChanged(isCharging)
-        _uiState.update { state ->
-            state.copy(isDockUserSelectionRequired = selectionRequired)
+        chargingSessionTracker.onChargingChanged(isCharging)
+        updateSelectionRequired()
+    }
+
+    private fun updateSelectionRequired() {
+        _uiState.update { it.copy(isDockUserSelectionRequired =
+            chargingSessionTracker.userSelectionRequired || inactivityTracker.selectionRequired) }
+    }
+
+    fun checkInactivity() {
+        val now = currentActivityTime()
+        inactivityTracker.check(now)
+        updateSelectionRequired()
+        inactivityJob?.cancel()
+        if (!inactivityTracker.selectionRequired) {
+            inactivityJob = viewModelScope.launch {
+                delay(inactivityTracker.remaining(now))
+                checkInactivity()
+            }
         }
+    }
+
+    fun onUserActivity() {
+        val now = currentActivityTime()
+        inactivityTracker.activity(now)
+        if (!inactivityTracker.selectionRequired) inactivitySettings.saveActivity(now)
+        checkInactivity()
+    }
+
+    fun setInactivityTimeout(minutes: Int) {
+        if (minutes !in MIN_INACTIVITY_MINUTES..MAX_INACTIVITY_MINUTES) return
+        onUserActivity()
+        inactivityTracker.timeoutMinutes = minutes
+        inactivitySettings.saveTimeout(minutes)
+        checkInactivity()
+        _uiState.update { it.copy(profile = it.profile.copy(inactivityTimeoutMinutes = minutes)) }
     }
 
     fun confirmDockUser(userId: String) {
@@ -109,9 +147,10 @@ class AppViewModel(
                 refresh(messageOverride = result.message)
                 if (_uiState.value.profile.activeUserId == userId) {
                     chargingSessionTracker.acknowledgeUserSelection()
-                    _uiState.update { state ->
-                        state.copy(isDockUserSelectionRequired = false)
-                    }
+                    val now = currentActivityTime()
+                    inactivityTracker.acknowledge(now)
+                    inactivitySettings.saveActivity(now)
+                    checkInactivity()
                 }
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception
@@ -175,6 +214,8 @@ class AppViewModel(
     }
 
     fun scanBarcode(barcode: String) {
+        onUserActivity()
+        if (_uiState.value.isDockUserSelectionRequired) return
         mutate { repository.scanBarcode(barcode) }
     }
 
@@ -286,6 +327,7 @@ class AppViewModel(
         launchSerialized {
             try {
                 val result = repository.restoreAppDataBackup(uri)
+                pendingDeletionUndos.clear()
                 selectedCollectionId = null
                 refresh(messageOverride = result.message)
             } catch (exception: Exception) {
@@ -727,6 +769,7 @@ class AppViewModel(
                     labelPrinter = current.labelPrinter,
                     appUpdate = current.appUpdate,
                     isDockUserSelectionRequired = current.isDockUserSelectionRequired,
+                    profile = refreshed.profile.copy(inactivityTimeoutMinutes = current.profile.inactivityTimeoutMinutes),
                 )
             }
         } catch (exception: Exception) {
@@ -823,7 +866,7 @@ class AppViewModel(
                 },
                 activeUserId = activeUserId,
                 activeUserName = activeUser?.name,
-                productCount = products.size,
+                productCount = productCount,
                 nextCollectionProjectNumber = nextCollectionProjectNumber,
             ),
         )
@@ -837,6 +880,7 @@ class AppViewModel(
             if (modelClass.isAssignableFrom(AppViewModel::class.java)) {
                 return AppViewModel(
                     repository = ScannerRepository(context.applicationContext),
+                    inactivitySettings = InactivitySettings(context),
                     labelPrinterManager = LabelPrinterManager(context.applicationContext),
                     appUpdateManager = AppUpdateManager(
                         context = context.applicationContext,

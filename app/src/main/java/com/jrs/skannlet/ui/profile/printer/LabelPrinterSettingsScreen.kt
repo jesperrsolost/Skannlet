@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.profile.printer
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -55,6 +57,7 @@ internal fun LabelPrinterSettingsScreen(
     onDeleteFormat: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var ipAddress by rememberSaveable(state.settings.ipAddress) {
         mutableStateOf(state.settings.ipAddress)
     }
@@ -125,7 +128,7 @@ internal fun LabelPrinterSettingsScreen(
         item {
             OutlinedTextField(
                 value = ipAddress,
-                onValueChange = { value ->
+                onValueChange = { value -> recordUserActivity();
                     ipAddress = value.filter { it.isDigit() || it == '.' }.take(15)
                 },
                 enabled = !state.isTesting,
@@ -146,7 +149,7 @@ internal fun LabelPrinterSettingsScreen(
         item {
             OutlinedTextField(
                 value = portText,
-                onValueChange = { portText = it.filter(Char::isDigit).take(5) },
+                onValueChange = { recordUserActivity(); portText = it.filter(Char::isDigit).take(5) },
                 enabled = !state.isTesting,
                 label = { Text("Port") },
                 singleLine = true,

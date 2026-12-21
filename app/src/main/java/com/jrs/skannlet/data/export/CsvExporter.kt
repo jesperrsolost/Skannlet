@@ -89,5 +89,11 @@ internal fun buildCollectionCsv(rows: List<ScanRow>): String = buildString {
 }
 
 private fun StringBuilder.appendCsvValue(value: String) {
-    append(value.replace("\"", "\"\""))
+    if (value.any { it == ';' || it == '"' || it == '\n' || it == '\r' }) {
+        append('"')
+        append(value.replace("\"", "\"\""))
+        append('"')
+    } else {
+        append(value)
+    }
 }

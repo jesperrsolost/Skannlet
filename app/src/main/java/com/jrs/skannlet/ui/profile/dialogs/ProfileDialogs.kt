@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.profile.dialogs
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -23,6 +25,7 @@ internal fun ProjectNumberDialog(
     onConfirm: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var value by rememberSaveable(initialProjectNumber) {
         mutableStateOf(initialProjectNumber.coerceAtLeast(1).toString())
     }
@@ -35,7 +38,7 @@ internal fun ProjectNumberDialog(
         text = {
             OutlinedTextField(
                 value = value,
-                onValueChange = { nextValue ->
+                onValueChange = { nextValue -> recordUserActivity();
                     value = nextValue.filter(Char::isDigit).take(9)
                 },
                 label = { Text("Neste løpenummer") },

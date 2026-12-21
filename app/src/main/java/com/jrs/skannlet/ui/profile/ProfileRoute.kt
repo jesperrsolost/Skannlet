@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.profile
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -16,6 +18,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
@@ -44,6 +49,7 @@ private enum class ProfileDialog {
     DeleteUser,
     DeleteProducts,
     ProjectNumber,
+    InactivityTimeout,
 }
 
 @Composable
@@ -55,6 +61,7 @@ fun ProfileRoute(
     onDeleteUser: (String) -> Unit,
     onSetActiveUser: (String) -> Unit,
     onSetNextProjectNumber: (Int) -> Unit,
+    onSetInactivityTimeout: (Int) -> Unit,
     onImportProducts: (Uri) -> Unit,
     onDeleteProducts: () -> Unit,
     onSavePrinterEndpoint: (String, Int) -> Unit,
@@ -67,6 +74,7 @@ fun ProfileRoute(
     onRestoreBackup: (Uri) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var currentPage by rememberSaveable { mutableStateOf(ProfilePage.Main) }
     var activeDialog by rememberSaveable { mutableStateOf<ProfileDialog?>(null) }
     var pendingRestoreUri by rememberSaveable { mutableStateOf<String?>(null) }
@@ -90,6 +98,7 @@ fun ProfileRoute(
             onAboutClick = { currentPage = ProfilePage.About },
             onConfigurePrinterClick = { currentPage = ProfilePage.Printer },
             onSetProjectNumberClick = { activeDialog = ProfileDialog.ProjectNumber },
+            onSetInactivityTimeoutClick = { activeDialog = ProfileDialog.InactivityTimeout },
             onSetActiveUser = onSetActiveUser,
             onImportProductsClick = {
                 productImportLauncher.launch(
@@ -174,6 +183,28 @@ fun ProfileRoute(
             },
             onDismiss = { activeDialog = null },
         )
+
+        ProfileDialog.InactivityTimeout -> {
+            var value by rememberSaveable { mutableStateOf(uiState.inactivityTimeoutMinutes.toString()) }
+            val minutes = value.toIntOrNull()
+            AlertDialog(
+                onDismissRequest = { activeDialog = null },
+                title = { Text("Tidsavbrudd for brukervalg") },
+                text = { OutlinedTextField(
+                    value = value,
+                    onValueChange = { recordUserActivity(); value = it.filter(Char::isDigit).take(2) },
+                    label = { Text("Minutter (1–60)") },
+                    isError = value.isNotEmpty() && (minutes == null || minutes !in 1..60),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                ) },
+                confirmButton = { Button(enabled = minutes != null && minutes in 1..60, onClick = {
+                    activeDialog = null
+                    onSetInactivityTimeout(requireNotNull(minutes))
+                }) { Text("Lagre") } },
+                dismissButton = { TextButton(onClick = { activeDialog = null }) { Text("Avbryt") } },
+            )
+        }
 
         null -> Unit
     }

@@ -88,11 +88,13 @@ object ProductCsvImporter {
         val record = mutableListOf<String>()
         val field = StringBuilder()
         var inQuotes = false
+        var closedQuote = false
         var index = 0
 
         fun finishField() {
             record += field.toString()
             field.clear()
+            closedQuote = false
         }
 
         fun finishRecord() {
@@ -108,8 +110,12 @@ object ProductCsvImporter {
                     if (inQuotes && text.getOrNull(index + 1) == '"') {
                         field.append('"')
                         index++
+                    } else if (inQuotes) {
+                        inQuotes = false
+                        closedQuote = true
                     } else {
-                        inQuotes = !inQuotes
+                        if (field.isNotEmpty() || closedQuote) throw ProductCsvImportException("Ugyldig sitatfelt i produktlisten.")
+                        inQuotes = true
                     }
                 }
                 char == delimiter && !inQuotes -> finishField()
@@ -119,11 +125,15 @@ object ProductCsvImporter {
                         index++
                     }
                 }
-                else -> field.append(char)
+                else -> {
+                    if (closedQuote) throw ProductCsvImportException("Ugyldig tekst etter sitatfelt i produktlisten.")
+                    field.append(char)
+                }
             }
             index++
         }
 
+        if (inQuotes) throw ProductCsvImportException("Produktlisten inneholder et uavsluttet sitatfelt.")
         if (field.isNotEmpty() || record.isNotEmpty()) {
             finishRecord()
         }

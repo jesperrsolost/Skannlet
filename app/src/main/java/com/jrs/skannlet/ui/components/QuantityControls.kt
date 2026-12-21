@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.components
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -110,6 +112,7 @@ private fun QuantityInputDialog(
     onConfirm: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var value by rememberSaveable(initialQuantity) { mutableStateOf(formatQuantity(initialQuantity)) }
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -132,7 +135,7 @@ private fun QuantityInputDialog(
             Column {
                 OutlinedTextField(
                     value = value,
-                    onValueChange = { input ->
+                    onValueChange = { input -> recordUserActivity();
                         value = input.filter { it.isDigit() || it == ',' || it == '.' }
                     },
                     label = { Text("Antall") },

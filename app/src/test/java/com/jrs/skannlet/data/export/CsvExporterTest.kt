@@ -34,6 +34,12 @@ class CsvExporterTest {
     }
 
     @Test
+    fun `quotes separators quotes and newlines in barcodes`() {
+        val row = ScanRow("r", "c", "12;\"34\"\n56", "product", quantityLocked = false, createdAt = 1)
+        assertEquals("antall;strekkode\n1;\"12;\"\"34\"\"\n56\"\n", buildCollectionCsv(listOf(row)))
+    }
+
+    @Test
     fun `exports fractional quantity with decimal comma`() {
         val row = ScanRow(
             id = "row-id",

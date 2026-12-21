@@ -93,6 +93,7 @@ fun AppNavGraph(
                 onDeleteUser = viewModel::deleteUser,
                 onSetActiveUser = viewModel::setActiveUser,
                 onSetNextProjectNumber = viewModel::setNextCollectionProjectNumber,
+                onSetInactivityTimeout = viewModel::setInactivityTimeout,
                 onImportProducts = viewModel::importProducts,
                 onDeleteProducts = viewModel::deleteProducts,
                 onSavePrinterEndpoint = viewModel::savePrinterEndpoint,

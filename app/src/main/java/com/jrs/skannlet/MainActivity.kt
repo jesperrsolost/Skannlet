@@ -1,6 +1,10 @@
 package com.jrs.skannlet
 
 import android.os.Bundle
+import android.view.MotionEvent
+import android.view.KeyEvent
+import androidx.activity.viewModels
+import com.jrs.skannlet.app.AppViewModel
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -8,13 +12,34 @@ import com.jrs.skannlet.app.OmfScannerApp
 import com.jrs.skannlet.ui.theme.AppTheme
 
 class MainActivity : ComponentActivity() {
+    private val appViewModel: AppViewModel by viewModels { AppViewModel.Factory(applicationContext) }
+    private var lastTouchActivityTime = 0L
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             AppTheme(dynamicColor = false) {
-                OmfScannerApp()
+                OmfScannerApp(appViewModel)
             }
         }
+    }
+    override fun onResume() {
+        super.onResume()
+        appViewModel.checkInactivity()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_UP ||
+            (event.actionMasked == MotionEvent.ACTION_MOVE && event.eventTime - lastTouchActivityTime >= 1_000L)
+        ) {
+            lastTouchActivityTime = event.eventTime
+            appViewModel.onUserActivity()
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) appViewModel.onUserActivity()
+        return super.dispatchKeyEvent(event)
     }
 }

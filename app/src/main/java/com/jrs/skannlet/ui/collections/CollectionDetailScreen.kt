@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.collections
 
+import com.jrs.skannlet.app.LocalUserActivity
+
 import android.content.Context
 import android.print.PrintManager
 import androidx.compose.foundation.Image
@@ -647,6 +649,7 @@ private fun ScanRowCommentDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val recordUserActivity = LocalUserActivity.current
     var comment by rememberSaveable(initialComment) { mutableStateOf(initialComment) }
 
     AlertDialog(
@@ -655,7 +658,7 @@ private fun ScanRowCommentDialog(
         text = {
             OutlinedTextField(
                 value = comment,
-                onValueChange = { value ->
+                onValueChange = { value -> recordUserActivity();
                     comment = value.take(MAX_SCAN_ROW_COMMENT_LENGTH)
                 },
                 label = { Text("Kommentar") },

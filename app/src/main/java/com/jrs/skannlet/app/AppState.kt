@@ -93,6 +93,7 @@ data class ScanUiState(
 )
 
 data class ProfileUiState(
+    val inactivityTimeoutMinutes: Int = 5,
     val users: List<UserUiState> = emptyList(),
     val activeUserId: String? = null,
     val activeUserName: String? = null,

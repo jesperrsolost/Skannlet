@@ -27,6 +27,13 @@ class AppDataBackupTest {
     }
 
     @Test
+    fun `backup accounts for manifest in restore size limit`() {
+        assertThrows(IllegalArgumentException::class.java) {
+            buildAppDataBackup(storedData(), appVersion = "a".repeat(25 * 1024 * 1024), createdAt = 1)
+        }
+    }
+
+    @Test
     fun `backup rejects unknown zip entries`() {
         val bytes = ByteArrayOutputStream().use { output ->
             ZipOutputStream(output).use { zip ->
