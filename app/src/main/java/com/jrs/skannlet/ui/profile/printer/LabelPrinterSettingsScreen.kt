@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.profile.printer
 
+import com.jrs.skannlet.app.rememberUserListState
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.layout.Arrangement
@@ -97,6 +99,7 @@ internal fun LabelPrinterSettingsScreen(
         parsedPort == state.settings.port
 
     LazyColumn(
+        state = rememberUserListState(),
         modifier = modifier
             .fillMaxSize()
             .imePadding(),
@@ -171,14 +174,14 @@ internal fun LabelPrinterSettingsScreen(
             ) {
                 Button(
                     enabled = canUseEndpoint && !endpointIsSaved,
-                    onClick = { onSaveEndpoint(trimmedAddress, parsedPort ?: return@Button) },
+                    onClick = withUserActivity { onSaveEndpoint(trimmedAddress, parsedPort ?: return@withUserActivity) },
                 ) {
                     Text("Lagre")
                 }
                 OutlinedButton(
                     enabled = canUseEndpoint && endpointIsSaved,
-                    onClick = {
-                        onTestConnection(trimmedAddress, parsedPort ?: return@OutlinedButton)
+                    onClick = withUserActivity {
+                        onTestConnection(trimmedAddress, parsedPort ?: return@withUserActivity)
                     },
                 ) {
                     if (state.isTesting) {
@@ -225,7 +228,7 @@ internal fun LabelPrinterSettingsScreen(
                     )
                 }
                 OutlinedButton(
-                    onClick = {
+                    onClick = withUserActivity {
                         openFormatEditor(
                             source = SmallBarcodeLabelFormat,
                             id = UUID.randomUUID().toString(),
@@ -294,7 +297,7 @@ internal fun LabelPrinterSettingsScreen(
 
     formatToDelete?.let { format ->
         AlertDialog(
-            onDismissRequest = { formatToDeleteId = null },
+            onDismissRequest = withUserActivity { formatToDeleteId = null },
             title = { Text("Slett etikettformat") },
             text = { Text("Vil du slette ${format.name}?") },
             confirmButton = {
@@ -303,7 +306,7 @@ internal fun LabelPrinterSettingsScreen(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    onClick = {
+                    onClick = withUserActivity {
                         formatToDeleteId = null
                         onDeleteFormat(format.id)
                     },
@@ -312,7 +315,7 @@ internal fun LabelPrinterSettingsScreen(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { formatToDeleteId = null }) {
+                TextButton(onClick = withUserActivity { formatToDeleteId = null }) {
                     Text("Avbryt")
                 }
             },

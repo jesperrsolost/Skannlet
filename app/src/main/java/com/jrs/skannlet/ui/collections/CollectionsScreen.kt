@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.collections
 
+import com.jrs.skannlet.app.rememberUserListState
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.clickable
@@ -104,7 +106,7 @@ fun CollectionsRoute(
 
     if (deleteCollectionId != null) {
         AlertDialog(
-            onDismissRequest = { deleteCollectionId = null },
+            onDismissRequest = withUserActivity { deleteCollectionId = null },
             title = { Text("Slett prosjekt") },
             text = {
                 Text(
@@ -117,8 +119,8 @@ fun CollectionsRoute(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    onClick = {
-                        val collectionId = deleteCollectionId ?: return@Button
+                    onClick = withUserActivity {
+                        val collectionId = deleteCollectionId ?: return@withUserActivity
                         deleteCollectionId = null
                         onDeleteCollection(collectionId)
                     },
@@ -127,7 +129,7 @@ fun CollectionsRoute(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { deleteCollectionId = null }) {
+                TextButton(onClick = withUserActivity { deleteCollectionId = null }) {
                     Text("Avbryt")
                 }
             },
@@ -145,7 +147,7 @@ private fun CreateCollectionDialog(
     var isReturn by rememberSaveable { mutableStateOf(false) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = withUserActivity(onDismiss),
         title = { Text("Nytt prosjekt") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -177,13 +179,13 @@ private fun CreateCollectionDialog(
         confirmButton = {
             Button(
                 enabled = name.trim().isNotEmpty(),
-                onClick = { onConfirm(name.trim(), isReturn) },
+                onClick = withUserActivity { onConfirm(name.trim(), isReturn) },
             ) {
                 Text("Opprett")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = withUserActivity(onDismiss)) {
                 Text("Avbryt")
             }
         },
@@ -249,6 +251,7 @@ fun CollectionsScreen(
                 )
             } else {
                 LazyColumn(
+                    state = rememberUserListState(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
@@ -320,7 +323,7 @@ private fun CreateCollectionButton(
     modifier: Modifier = Modifier,
 ) {
     Button(
-        onClick = onClick,
+        onClick = withUserActivity(onClick),
         modifier = modifier,
     ) {
         Icon(
@@ -353,7 +356,7 @@ private fun EmptySearchResults(
                 text = "Ingen prosjekter matcher \"$query\".",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            TextButton(onClick = onClearSearch) {
+            TextButton(onClick = withUserActivity(onClearSearch)) {
                 Text("Tøm søk")
             }
         }
@@ -376,7 +379,7 @@ private fun CollectionListItem(
     ElevatedCard(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpen),
+            .clickable(onClick = withUserActivity(onOpen)),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -421,7 +424,7 @@ private fun CollectionListItem(
                             label = { Text("Aktiv") },
                         )
                     }
-                    IconButton(onClick = { menuExpanded = true }) {
+                    IconButton(onClick = withUserActivity { menuExpanded = true }) {
                         Icon(
                             painter = painterResource(R.drawable.more_vert_24px),
                             contentDescription = "Flere valg",
@@ -429,7 +432,7 @@ private fun CollectionListItem(
                     }
                     DropdownMenu(
                         expanded = menuExpanded,
-                        onDismissRequest = { menuExpanded = false },
+                        onDismissRequest = withUserActivity { menuExpanded = false },
                     ) {
                         if (item.isLocked) {
                             DropdownMenuItem(
@@ -440,7 +443,7 @@ private fun CollectionListItem(
                                         contentDescription = null,
                                     )
                                 },
-                                onClick = {
+                                onClick = withUserActivity {
                                     menuExpanded = false
                                     onUnlock()
                                 },
@@ -462,7 +465,7 @@ private fun CollectionListItem(
                                         onCheckedChange = null,
                                     )
                                 },
-                                onClick = {
+                                onClick = withUserActivity {
                                     menuExpanded = false
                                     onSetReturnStatus(!item.isReturn)
                                 },
@@ -475,7 +478,7 @@ private fun CollectionListItem(
                                         contentDescription = null,
                                     )
                                 },
-                                onClick = {
+                                onClick = withUserActivity {
                                     menuExpanded = false
                                     onLock()
                                 },
@@ -490,7 +493,7 @@ private fun CollectionListItem(
                                     tint = MaterialTheme.colorScheme.error,
                                 )
                             },
-                            onClick = {
+                            onClick = withUserActivity {
                                 menuExpanded = false
                                 onDelete()
                             },
@@ -499,7 +502,7 @@ private fun CollectionListItem(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onOpen) {
+                Button(onClick = withUserActivity(onOpen)) {
                     Text("Åpne")
                 }
                 if (item.isLocked) {
@@ -515,7 +518,7 @@ private fun CollectionListItem(
                 } else {
                     OutlinedButton(
                         enabled = !item.isActive,
-                        onClick = onSetActive,
+                        onClick = withUserActivity(onSetActive),
                     ) {
                         Text("Sett aktiv")
                     }

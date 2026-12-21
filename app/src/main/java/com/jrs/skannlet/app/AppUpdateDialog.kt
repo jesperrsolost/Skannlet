@@ -29,7 +29,7 @@ internal fun AppUpdateDialog(
     val release = state.release ?: return
     when (state.status) {
         AppUpdateStatus.Available -> AlertDialog(
-            onDismissRequest = onLater,
+            onDismissRequest = withUserActivity(onLater),
             title = { Text("Ny versjon ${release.version}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -39,18 +39,18 @@ internal fun AppUpdateDialog(
                 }
             },
             confirmButton = {
-                Button(onClick = onUpdate) { Text("Oppdater") }
+                Button(onClick = withUserActivity(onUpdate)) { Text("Oppdater") }
             },
             dismissButton = {
                 Row {
-                    TextButton(onClick = onBackupAndUpdate) { Text("Ta sikkerhetskopi") }
-                    TextButton(onClick = onLater) { Text("Senere") }
+                    TextButton(onClick = withUserActivity(onBackupAndUpdate)) { Text("Ta sikkerhetskopi") }
+                    TextButton(onClick = withUserActivity(onLater)) { Text("Senere") }
                 }
             },
         )
 
         AppUpdateStatus.Downloading -> AlertDialog(
-            onDismissRequest = onHideDownload,
+            onDismissRequest = withUserActivity(onHideDownload),
             title = { Text("Laster ned ${release.version}") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -77,34 +77,34 @@ internal fun AppUpdateDialog(
                 }
             },
             confirmButton = {
-                TextButton(onClick = onHideDownload) { Text("Skjul") }
+                TextButton(onClick = withUserActivity(onHideDownload)) { Text("Skjul") }
             },
             dismissButton = {
-                TextButton(onClick = onCancelDownload) { Text("Avbryt") }
+                TextButton(onClick = withUserActivity(onCancelDownload)) { Text("Avbryt") }
             },
         )
 
         AppUpdateStatus.Ready -> AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = withUserActivity(onDismiss),
             title = { Text("Oppdateringen er klar") },
             text = { Text("Android ber deg bekrefte installasjonen. Appdata beholdes ved oppdatering på stedet.") },
             confirmButton = {
-                Button(onClick = onInstall) { Text("Installer") }
+                Button(onClick = withUserActivity(onInstall)) { Text("Installer") }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { Text("Lukk") }
+                TextButton(onClick = withUserActivity(onDismiss)) { Text("Lukk") }
             },
         )
 
         AppUpdateStatus.Failed -> AlertDialog(
-            onDismissRequest = onDismiss,
+            onDismissRequest = withUserActivity(onDismiss),
             title = { Text("Oppdateringen feilet") },
             text = { Text(state.errorMessage ?: "Oppdateringen kunne ikke fullføres.") },
             confirmButton = {
-                Button(onClick = onUpdate) { Text("Prøv igjen") }
+                Button(onClick = withUserActivity(onUpdate)) { Text("Prøv igjen") }
             },
             dismissButton = {
-                TextButton(onClick = onDismiss) { Text("Lukk") }
+                TextButton(onClick = withUserActivity(onDismiss)) { Text("Lukk") }
             },
         )
 

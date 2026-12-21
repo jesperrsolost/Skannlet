@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.components
 
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.layout.Column
@@ -30,7 +31,7 @@ fun NameInputDialog(
     var value by rememberSaveable(initialValue) { mutableStateOf(initialValue) }
 
     AlertDialog(
-        onDismissRequest = { onDismiss?.invoke() },
+        onDismissRequest = withUserActivity { onDismiss?.invoke() },
         title = { Text(title) },
         text = {
             Column {
@@ -46,14 +47,14 @@ fun NameInputDialog(
         confirmButton = {
             Button(
                 enabled = value.trim().isNotEmpty(),
-                onClick = { onConfirm(value.trim()) },
+                onClick = withUserActivity { onConfirm(value.trim()) },
             ) {
                 Text(confirmText)
             }
         },
         dismissButton = onDismiss?.let {
             {
-                TextButton(onClick = it) {
+                TextButton(onClick = withUserActivity(it)) {
                     Text("Avbryt")
                 }
             }

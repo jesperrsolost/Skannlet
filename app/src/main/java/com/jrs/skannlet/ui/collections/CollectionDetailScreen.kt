@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.collections
 
+import com.jrs.skannlet.app.rememberUserListState
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import android.content.Context
@@ -131,7 +133,7 @@ fun CollectionDetailRoute(
 
     if (showDeleteDialog) {
         AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
+            onDismissRequest = withUserActivity { showDeleteDialog = false },
             title = { Text("Slett prosjekt") },
             text = { Text("Prosjekt og alle scannede rader slettes lokalt.") },
             confirmButton = {
@@ -140,7 +142,7 @@ fun CollectionDetailRoute(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError,
                     ),
-                    onClick = {
+                    onClick = withUserActivity {
                         showDeleteDialog = false
                         onDeleteCollection(detail.id)
                         onBack()
@@ -150,7 +152,7 @@ fun CollectionDetailRoute(
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) {
+                TextButton(onClick = withUserActivity { showDeleteDialog = false }) {
                     Text("Avbryt")
                 }
             },
@@ -248,13 +250,13 @@ fun CollectionDetailScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onExport) {
+                Button(onClick = withUserActivity(onExport)) {
                     Icon(
                         painter = painterResource(R.drawable.attach_email_24px),
                         contentDescription = "Eksporter CSV",
                     )
                 }
-                Button(onClick = onPrintCollection) {
+                Button(onClick = withUserActivity(onPrintCollection)) {
                     Icon(
                         painter = painterResource(R.drawable.print_24px),
                         contentDescription = "Skriv ut",
@@ -262,7 +264,7 @@ fun CollectionDetailScreen(
                 }
                 OutlinedButton(
                     enabled = !detail.isLocked,
-                    onClick = onRename,
+                    onClick = withUserActivity(onRename),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.edit_24px),
@@ -271,7 +273,7 @@ fun CollectionDetailScreen(
                 }
                 OutlinedButton(
                     enabled = !detail.isLocked,
-                    onClick = onScanCollection,
+                    onClick = withUserActivity(onScanCollection),
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.barcode_scanner_24px),
@@ -287,6 +289,7 @@ fun CollectionDetailScreen(
                 )
             } else {
                 LazyColumn(
+                    state = rememberUserListState(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier
                         .weight(1f)
@@ -340,7 +343,7 @@ private fun CollectionDetailTopAppBar(
             }
         },
         navigationIcon = {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = withUserActivity(onBack)) {
                 Icon(
                     painter = painterResource(R.drawable.arrow_back_24px),
                     contentDescription = "Tilbake",
@@ -356,12 +359,12 @@ private fun CollectionDetailTopAppBar(
                     )
                 }
             } else if (!isActive) {
-                TextButton(onClick = onSetActive) {
+                TextButton(onClick = withUserActivity(onSetActive)) {
                     Text("Sett aktiv")
                 }
             }
             if (onDelete != null) {
-                IconButton(onClick = { menuExpanded = true }) {
+                IconButton(onClick = withUserActivity { menuExpanded = true }) {
                     Icon(
                         painter = painterResource(R.drawable.more_vert_24px),
                         contentDescription = "Flere valg",
@@ -369,7 +372,7 @@ private fun CollectionDetailTopAppBar(
                 }
                 DropdownMenu(
                     expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
+                    onDismissRequest = withUserActivity { menuExpanded = false },
                 ) {
                     if (isLocked) {
                         DropdownMenuItem(
@@ -380,7 +383,7 @@ private fun CollectionDetailTopAppBar(
                                     contentDescription = null,
                                 )
                             },
-                            onClick = {
+                            onClick = withUserActivity {
                                 menuExpanded = false
                                 onUnlock()
                             },
@@ -388,7 +391,7 @@ private fun CollectionDetailTopAppBar(
                     }
                     DropdownMenuItem(
                         text = { Text("Slett prosjekt") },
-                        onClick = {
+                        onClick = withUserActivity {
                             menuExpanded = false
                             onDelete()
                         },
@@ -514,7 +517,7 @@ private fun EmptyRows(
             modifier = Modifier.size(180.dp),
         )
         Button(
-            onClick = onScanCollection,
+            onClick = withUserActivity(onScanCollection),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -566,7 +569,7 @@ private fun ScanRowItem(
                 if (!isCollectionLocked) {
                     IconButton(
                         enabled = !isPrintingLabel,
-                        onClick = onDelete,
+                        onClick = withUserActivity(onDelete),
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.delete_24px),
@@ -600,7 +603,7 @@ private fun ScanRowItem(
                 Row {
                     IconButton(
                         enabled = !isCollectionLocked && !isPrintingLabel,
-                        onClick = onEditComment,
+                        onClick = withUserActivity(onEditComment),
                         modifier = Modifier.semantics {
                             contentDescription = if (row.comment.isBlank()) {
                                 "Legg til kommentar for ${row.barcode}"
@@ -616,7 +619,7 @@ private fun ScanRowItem(
                     }
                     IconButton(
                         enabled = isPrintLabelEnabled,
-                        onClick = onPrintLabel,
+                        onClick = withUserActivity(onPrintLabel),
                         modifier = Modifier.semantics {
                             contentDescription = if (isPrintingLabel) {
                                 "Skriver ut etikett for ${row.barcode}"
@@ -653,7 +656,7 @@ private fun ScanRowCommentDialog(
     var comment by rememberSaveable(initialComment) { mutableStateOf(initialComment) }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = withUserActivity(onDismiss),
         title = { Text(if (initialComment.isBlank()) "Legg til kommentar" else "Rediger kommentar") },
         text = {
             OutlinedTextField(
@@ -671,18 +674,18 @@ private fun ScanRowCommentDialog(
             )
         },
         confirmButton = {
-            Button(onClick = { onConfirm(comment) }) {
+            Button(onClick = withUserActivity { onConfirm(comment) }) {
                 Text("Lagre")
             }
         },
         dismissButton = {
             Row {
                 if (initialComment.isNotBlank()) {
-                    TextButton(onClick = { onConfirm("") }) {
+                    TextButton(onClick = withUserActivity { onConfirm("") }) {
                         Text("Fjern")
                     }
                 }
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = withUserActivity(onDismiss)) {
                     Text("Avbryt")
                 }
             }

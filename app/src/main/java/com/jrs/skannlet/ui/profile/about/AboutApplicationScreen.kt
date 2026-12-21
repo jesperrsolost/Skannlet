@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.about
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import com.jrs.skannlet.app.rememberUserScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Button
@@ -52,7 +53,7 @@ internal fun AboutApplicationScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .verticalScroll(rememberUserScrollState())
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -83,7 +84,7 @@ internal fun AboutApplicationScreen(
 
         Button(
             enabled = updateState.status != AppUpdateStatus.Checking,
-            onClick = onCheckForUpdates,
+            onClick = withUserActivity(onCheckForUpdates),
         ) {
             if (updateState.status == AppUpdateStatus.Checking) {
                 CircularProgressIndicator(strokeWidth = 2.dp)
@@ -106,11 +107,11 @@ internal fun AboutApplicationScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             OutlinedButton(
-                onClick = onExportBackup,
+                onClick = withUserActivity(onExportBackup),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Eksporter sikkerhetskopi") }
             OutlinedButton(
-                onClick = onRestoreBackup,
+                onClick = withUserActivity(onRestoreBackup),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Gjenopprett sikkerhetskopi") }
         }
@@ -132,7 +133,7 @@ internal fun AboutApplicationScreen(
                 modifier = Modifier.clickable(
                     onClickLabel = "Åpne kildekode",
                     role = Role.Button,
-                    onClick = onSourceCodeClick,
+                    onClick = withUserActivity(onSourceCodeClick),
                 ),
             )
         }

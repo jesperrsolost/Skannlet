@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.dialogs
 
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -33,7 +34,7 @@ internal fun ProjectNumberDialog(
     val isValid = projectNumber != null && projectNumber > 0
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = withUserActivity(onDismiss),
         title = { Text("Sett løpenummer") },
         text = {
             OutlinedTextField(
@@ -56,13 +57,13 @@ internal fun ProjectNumberDialog(
         confirmButton = {
             Button(
                 enabled = isValid,
-                onClick = { onConfirm(projectNumber ?: return@Button) },
+                onClick = withUserActivity { onConfirm(projectNumber ?: return@withUserActivity) },
             ) {
                 Text("Lagre")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = withUserActivity(onDismiss)) {
                 Text("Avbryt")
             }
         },
@@ -107,7 +108,7 @@ private fun DestructiveConfirmationDialog(
     confirmEnabled: Boolean = true,
 ) {
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = withUserActivity(onDismiss),
         title = { Text(title) },
         text = { Text(message) },
         confirmButton = {
@@ -117,13 +118,13 @@ private fun DestructiveConfirmationDialog(
                     containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError,
                 ),
-                onClick = onConfirm,
+                onClick = withUserActivity(onConfirm),
             ) {
                 Text("Slett")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = withUserActivity(onDismiss)) {
                 Text("Avbryt")
             }
         },

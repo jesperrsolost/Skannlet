@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.components
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,7 +57,7 @@ internal fun ProfileHeader(
                 .height(32.dp),
         )
         Box(modifier = Modifier.align(Alignment.CenterEnd)) {
-            IconButton(onClick = { menuExpanded = true }) {
+            IconButton(onClick = withUserActivity { menuExpanded = true }) {
                 Icon(
                     painter = painterResource(R.drawable.more_vert_24px),
                     contentDescription = "Flere valg",
@@ -64,7 +65,7 @@ internal fun ProfileHeader(
             }
             DropdownMenu(
                 expanded = menuExpanded,
-                onDismissRequest = { menuExpanded = false },
+                onDismissRequest = withUserActivity { menuExpanded = false },
             ) {
                 ProfileMenuItem("Ny bruker") {
                     selectMenuItem(onAddUserClick)
@@ -72,7 +73,7 @@ internal fun ProfileHeader(
                 ProfileMenuItem(
                     text = "Slett bruker",
                     enabled = canDeleteUser,
-                    onClick = {
+                    onClick = withUserActivity {
                         selectMenuItem(onDeleteUserClick)
                     },
                 )
@@ -99,6 +100,6 @@ private fun ProfileMenuItem(
     DropdownMenuItem(
         text = { Text(text) },
         enabled = enabled,
-        onClick = onClick,
+        onClick = withUserActivity(onClick),
     )
 }

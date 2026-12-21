@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.components
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -65,12 +66,12 @@ internal fun ProductImportCard(
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onImportProductsClick) {
+                Button(onClick = withUserActivity(onImportProductsClick)) {
                     Text(if (productCount > 0) "Oppdater" else "Importer")
                 }
                 OutlinedButton(
                     enabled = productCount > 0,
-                    onClick = onDeleteProductsClick,
+                    onClick = withUserActivity(onDeleteProductsClick),
                 ) {
                     Text("Slett")
                 }
@@ -111,7 +112,7 @@ internal fun LabelPrinterCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedButton(onClick = onConfigureClick) {
+            OutlinedButton(onClick = withUserActivity(onConfigureClick)) {
                 Text("Konfigurer")
             }
         }
@@ -150,7 +151,7 @@ internal fun ProfileUserItem(
                     )
                 }
             } else {
-                OutlinedButton(onClick = onSetActive) {
+                OutlinedButton(onClick = withUserActivity(onSetActive)) {
                     Text("Bytt")
                 }
             }

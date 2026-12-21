@@ -28,6 +28,16 @@ class MainActivity : ComponentActivity() {
         appViewModel.checkInactivity()
     }
 
+    override fun onStop() {
+        appViewModel.flushUserActivity()
+        super.onStop()
+    }
+
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_SCROLL) appViewModel.onUserActivity()
+        return super.dispatchGenericMotionEvent(event)
+    }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN || event.actionMasked == MotionEvent.ACTION_UP ||
             (event.actionMasked == MotionEvent.ACTION_MOVE && event.eventTime - lastTouchActivityTime >= 1_000L)

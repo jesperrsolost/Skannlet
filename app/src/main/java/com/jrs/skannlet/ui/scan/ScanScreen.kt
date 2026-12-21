@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.scan
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -174,7 +175,7 @@ private fun LatestScannedItemCard(
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.weight(1f),
                 )
-                IconButton(onClick = onDelete) {
+                IconButton(onClick = withUserActivity(onDelete)) {
                     Icon(
                         painter = painterResource(R.drawable.delete_24px),
                         contentDescription = "Slett",
@@ -222,7 +223,7 @@ private fun MissingActiveCollection(
                 text = "Velg eller opprett et prosjekt før du scanner.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(onClick = onSelectCollection) {
+            Button(onClick = withUserActivity(onSelectCollection)) {
                 Text("Velg/opprett prosjekt")
             }
         }

@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile
 
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import android.content.ActivityNotFoundException
@@ -188,7 +189,7 @@ fun ProfileRoute(
             var value by rememberSaveable { mutableStateOf(uiState.inactivityTimeoutMinutes.toString()) }
             val minutes = value.toIntOrNull()
             AlertDialog(
-                onDismissRequest = { activeDialog = null },
+                onDismissRequest = withUserActivity { activeDialog = null },
                 title = { Text("Tidsavbrudd for brukervalg") },
                 text = { OutlinedTextField(
                     value = value,
@@ -198,11 +199,11 @@ fun ProfileRoute(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                 ) },
-                confirmButton = { Button(enabled = minutes != null && minutes in 1..60, onClick = {
+                confirmButton = { Button(enabled = minutes != null && minutes in 1..60, onClick = withUserActivity {
                     activeDialog = null
                     onSetInactivityTimeout(requireNotNull(minutes))
                 }) { Text("Lagre") } },
-                dismissButton = { TextButton(onClick = { activeDialog = null }) { Text("Avbryt") } },
+                dismissButton = { TextButton(onClick = withUserActivity { activeDialog = null }) { Text("Avbryt") } },
             )
         }
 
@@ -211,19 +212,19 @@ fun ProfileRoute(
 
     pendingRestoreUri?.let { uriString ->
         AlertDialog(
-            onDismissRequest = { pendingRestoreUri = null },
+            onDismissRequest = withUserActivity { pendingRestoreUri = null },
             title = { Text("Gjenopprett sikkerhetskopi") },
             text = { Text("Alle lokale brukere, prosjekter, varer og appstatus erstattes med innholdet i sikkerhetskopien.") },
             confirmButton = {
                 Button(
-                    onClick = {
+                    onClick = withUserActivity {
                         pendingRestoreUri = null
                         onRestoreBackup(Uri.parse(uriString))
                     },
                 ) { Text("Gjenopprett") }
             },
             dismissButton = {
-                TextButton(onClick = { pendingRestoreUri = null }) { Text("Avbryt") }
+                TextButton(onClick = withUserActivity { pendingRestoreUri = null }) { Text("Avbryt") }
             },
         )
     }

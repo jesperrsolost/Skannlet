@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -49,7 +48,10 @@ class AppViewModel internal constructor(
     private var selectedCollectionId: String? = null
     private val chargingSessionTracker = ChargingSessionTracker()
     private val inactivityTracker = InactivityTracker(inactivitySettings.timeoutMinutes(), inactivitySettings.lastActivity(currentActivityTime()))
-    private var inactivityJob: Job? = null
+    private val inactivityMonitor = InactivityMonitor(
+        inactivityTracker, viewModelScope, ::currentActivityTime,
+        inactivitySettings::saveActivity, ::updateSelectionRequired,
+    )
     private val actionMutex = Mutex()
     private val pendingDeletionUndos = mutableMapOf<String, PendingDeletionUndo>()
     private var updateDownloadJob: Job? = null
@@ -111,25 +113,11 @@ class AppViewModel internal constructor(
             chargingSessionTracker.userSelectionRequired || inactivityTracker.selectionRequired) }
     }
 
-    fun checkInactivity() {
-        val now = currentActivityTime()
-        inactivityTracker.check(now)
-        updateSelectionRequired()
-        inactivityJob?.cancel()
-        if (!inactivityTracker.selectionRequired) {
-            inactivityJob = viewModelScope.launch {
-                delay(inactivityTracker.remaining(now))
-                checkInactivity()
-            }
-        }
-    }
+    fun checkInactivity() = inactivityMonitor.checkInactivity()
 
-    fun onUserActivity() {
-        val now = currentActivityTime()
-        inactivityTracker.activity(now)
-        if (!inactivityTracker.selectionRequired) inactivitySettings.saveActivity(now)
-        checkInactivity()
-    }
+    fun onUserActivity() = inactivityMonitor.onUserActivity()
+
+    fun flushUserActivity() = inactivityMonitor.flushUserActivity()
 
     fun setInactivityTimeout(minutes: Int) {
         if (minutes !in MIN_INACTIVITY_MINUTES..MAX_INACTIVITY_MINUTES) return
@@ -147,10 +135,7 @@ class AppViewModel internal constructor(
                 refresh(messageOverride = result.message)
                 if (_uiState.value.profile.activeUserId == userId) {
                     chargingSessionTracker.acknowledgeUserSelection()
-                    val now = currentActivityTime()
-                    inactivityTracker.acknowledge(now)
-                    inactivitySettings.saveActivity(now)
-                    checkInactivity()
+                    inactivityMonitor.acknowledge()
                 }
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception

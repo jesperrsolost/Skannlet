@@ -116,7 +116,7 @@ fun OmfScannerApp(
                 TopLevelDestinations.forEach { destination ->
                     NavigationBarItem(
                         selected = destination.route == selectedRoute,
-                        onClick = {
+                        onClick = withUserActivity {
                             navController.navigate(destination.route) {
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true

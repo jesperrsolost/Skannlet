@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.printer
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,7 +42,7 @@ internal fun LabelFormatCard(
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
-                onClick = onSelect,
+                onClick = withUserActivity(onSelect),
             ),
     ) {
         Row(
@@ -74,17 +75,17 @@ internal fun LabelFormatCard(
                 )
             }
             if (format.isBuiltIn) {
-                TextButton(onClick = onCopy) {
+                TextButton(onClick = withUserActivity(onCopy)) {
                     Text("Kopier")
                 }
             } else {
-                IconButton(onClick = onEdit) {
+                IconButton(onClick = withUserActivity(onEdit)) {
                     Icon(
                         painter = painterResource(R.drawable.edit_24px),
                         contentDescription = "Rediger ${format.name}",
                     )
                 }
-                IconButton(onClick = onDelete) {
+                IconButton(onClick = withUserActivity(onDelete)) {
                     Icon(
                         painter = painterResource(R.drawable.delete_24px),
                         contentDescription = "Slett ${format.name}",

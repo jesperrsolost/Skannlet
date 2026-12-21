@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.components
 
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.layout.Arrangement
@@ -64,7 +65,7 @@ fun QuantityControls(
         Text("Antall", style = MaterialTheme.typography.bodyMedium)
         OutlinedButton(
             enabled = enabled && decrementedQuantity != null,
-            onClick = { decrementedQuantity?.let(onQuantityChange) },
+            onClick = withUserActivity { decrementedQuantity?.let(onQuantityChange) },
             modifier = buttonModifier,
             contentPadding = buttonContentPadding,
         ) {
@@ -75,7 +76,7 @@ fun QuantityControls(
         }
         TextButton(
             enabled = enabled,
-            onClick = { showQuantityDialog = true },
+            onClick = withUserActivity { showQuantityDialog = true },
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
             modifier = Modifier.widthIn(min = 48.dp),
         ) {
@@ -83,7 +84,7 @@ fun QuantityControls(
         }
         OutlinedButton(
             enabled = enabled && incrementedQuantity != null,
-            onClick = { incrementedQuantity?.let(onQuantityChange) },
+            onClick = withUserActivity { incrementedQuantity?.let(onQuantityChange) },
             modifier = buttonModifier,
             contentPadding = buttonContentPadding,
         ) {
@@ -129,7 +130,7 @@ private fun QuantityInputDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = withUserActivity(onDismiss),
         title = { Text("Endre antall") },
         text = {
             Column {
@@ -160,13 +161,13 @@ private fun QuantityInputDialog(
         confirmButton = {
             Button(
                 enabled = isValid,
-                onClick = { submit() },
+                onClick = withUserActivity { submit() },
             ) {
                 Text("Lagre")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = withUserActivity(onDismiss)) {
                 Text("Avbryt")
             }
         },

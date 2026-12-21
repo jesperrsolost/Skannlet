@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.printer
 
+import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
 import androidx.compose.foundation.layout.Arrangement
@@ -7,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
+import com.jrs.skannlet.app.rememberUserScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
@@ -84,14 +85,14 @@ internal fun LabelFormatEditorDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = withUserActivity(onDismiss),
         title = { Text("Etikettformat") },
         text = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(max = 460.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberUserScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
@@ -127,7 +128,7 @@ internal fun LabelFormatEditorDialog(
                                 .selectable(
                                     selected = mediaTracking == option,
                                     role = Role.RadioButton,
-                                    onClick = { mediaTrackingName = option.name },
+                                    onClick = withUserActivity { mediaTrackingName = option.name },
                                 ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
@@ -173,13 +174,13 @@ internal fun LabelFormatEditorDialog(
         confirmButton = {
             Button(
                 enabled = validationMessage == null,
-                onClick = { onSave(candidate) },
+                onClick = withUserActivity { onSave(candidate) },
             ) {
                 Text("Lagre")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = withUserActivity(onDismiss)) {
                 Text("Avbryt")
             }
         },

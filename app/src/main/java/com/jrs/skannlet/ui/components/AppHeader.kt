@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.components
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -36,7 +37,7 @@ fun AppHeader(
             modifier = Modifier.weight(1f),
         )
         OutlinedButton(
-            onClick = onChangeUserClick,
+            onClick = withUserActivity(onChangeUserClick),
             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
             modifier = Modifier
                 .height(32.dp)

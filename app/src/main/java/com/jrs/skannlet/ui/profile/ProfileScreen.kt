@@ -1,5 +1,7 @@
 package com.jrs.skannlet.ui.profile
 
+import com.jrs.skannlet.app.rememberUserListState
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +40,7 @@ fun ProfileScreen(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
+        state = rememberUserListState(),
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -54,7 +57,7 @@ fun ProfileScreen(
         }
         item { ActiveUserCard(activeUserName = uiState.activeUserName) }
         item {
-            OutlinedButton(onClick = onSetInactivityTimeoutClick) {
+            OutlinedButton(onClick = withUserActivity(onSetInactivityTimeoutClick)) {
                 Text("Tidsavbrudd for brukervalg: ${uiState.inactivityTimeoutMinutes} min")
             }
         }

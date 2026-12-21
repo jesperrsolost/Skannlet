@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile.components
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
@@ -20,7 +21,7 @@ internal fun ProfileSubpageHeader(
 ) {
     Box(modifier = modifier.fillMaxWidth()) {
         IconButton(
-            onClick = onBackClick,
+            onClick = withUserActivity(onBackClick),
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
             Icon(

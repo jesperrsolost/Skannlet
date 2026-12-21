@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.components
 
+import com.jrs.skannlet.app.withUserActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.AlertDialog
@@ -19,7 +20,7 @@ fun UserPickerDialog(
     dismissible: Boolean = true,
 ) {
     AlertDialog(
-        onDismissRequest = { if (dismissible) onDismiss() },
+        onDismissRequest = withUserActivity { if (dismissible) onDismiss() },
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -29,7 +30,7 @@ fun UserPickerDialog(
                     users.forEach { user ->
                         TextButton(
                             enabled = allowActiveUserSelection || !user.isActive,
-                            onClick = { onSelectUser(user.id) },
+                            onClick = withUserActivity { onSelectUser(user.id) },
                         ) {
                             Text(if (user.isActive) "${user.name} (aktiv)" else user.name)
                         }
@@ -40,7 +41,7 @@ fun UserPickerDialog(
         confirmButton = {},
         dismissButton = {
             if (dismissible) {
-                TextButton(onClick = onDismiss) {
+                TextButton(onClick = withUserActivity(onDismiss)) {
                     Text("Avbryt")
                 }
             }
