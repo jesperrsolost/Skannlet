@@ -605,47 +605,34 @@ class ScannerRepository internal constructor(
 
     override suspend fun importProducts(uri: Uri): RepositoryResult<Unit> {
         return try {
-            storage.withLock {
-            val importResult = withContext(Dispatchers.IO) {
-                val csvBytes = appContext.contentResolver.openInputStream(uri)
-                    ?.use { it.readBytes() }
+            val bytes = withContext(Dispatchers.IO) {
+                appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw ProductCsvImportException("Produktlisten kunne ikke åpnes.")
-                ProductCsvImporter.parse(csvBytes)
             }
-            val read = storage.readAll()
-            val productsByBarcode = importResult.products.associateBy { it.barcode }
-            var updatedRowsCount = 0
-            val updatedRows = read.data.rows.map { row ->
-                val importedProduct = productsByBarcode[row.barcode]
-                val productName = importedProduct?.productName ?: UNKNOWN_PRODUCT
-                if (row.productName != productName) {
-                    updatedRowsCount++
-                    row.copy(productName = productName)
-                } else {
-                    row
-                }
-            }
-
-            storage.saveProducts(importResult.products)
-            if (updatedRowsCount > 0) {
-                storage.saveRows(updatedRows)
-            }
-
-            val skippedText = if (importResult.skippedRows > 0) {
-                " ${importResult.skippedRows} rader ble ignorert."
-            } else {
-                ""
-            }
-            RepositoryResult(
-                Unit,
-                "Importerte ${importResult.products.size} produkter. Oppdaterte $updatedRowsCount skannede rader.$skippedText",
-            )
-            }
-        } catch (exception: ProductCsvImportException) {
-            RepositoryResult(Unit, exception.message ?: "Produktlisten kunne ikke importeres.")
+            importProductBytes(bytes)
+        } catch (exception: CancellationException) {
+            throw exception
         } catch (exception: Exception) {
-            if (exception is CancellationException) throw exception
-            RepositoryResult(Unit, "Produktlisten kunne ikke importeres.")
+            RepositoryResult(Unit, exception.message ?: "Produktlisten kunne ikke importeres.")
+        }
+    }
+
+    // Parsing precedes the transaction; a failed write rolls back both tables.
+    internal suspend fun importProductBytes(bytes: ByteArray): RepositoryResult<Unit> {
+        val imported = withContext(Dispatchers.IO) { ProductCsvImporter.parse(bytes) }
+        return storage.withLock {
+            val current = storage.readAll().data
+            val rows = current.rows
+            val byBarcode = imported.products.associateBy { it.barcode }
+            var updated = 0
+            val newRows = rows.map { row ->
+                val name = byBarcode[row.barcode]?.productName ?: row.productName
+                if (name != row.productName) { updated++; row.copy(productName = name) } else row
+            }
+            if (current.products != imported.products) storage.saveProducts(imported.products)
+            if (updated > 0) storage.saveRows(newRows)
+            val skipped = if (imported.skippedRows > 0) " ${imported.skippedRows} rader ble ignorert." else ""
+            RepositoryResult(Unit, "Importerte ${imported.products.size} produkter. Oppdaterte $updated skannede rader.$skipped")
         }
     }
 

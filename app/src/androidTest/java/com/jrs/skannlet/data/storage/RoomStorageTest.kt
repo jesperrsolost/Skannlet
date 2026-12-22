@@ -119,6 +119,26 @@ class RoomStorageTest {
         assertEquals(1f, snapshot.rows.single { it.barcode == "456" }.quantity)
     }
 
+    @Test fun productImportUpdatesMatchesAndPreservesMissingNames() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val data = sampleData()
+        val missing = data.rows.single().copy(id = "missing", barcode = "999", productName = "Existing name")
+        legacy.replaceAll(data.copy(rows = data.rows + missing))
+        val documents = object : BackupDocumentIo {
+            override suspend fun read(uri: Uri): ByteArray = error("unused")
+            override suspend fun write(uri: Uri, bytes: ByteArray) = error("unused")
+        }
+        val repository = ScannerRepository(context, storage, CsvExporter(context), DefaultAppDataBackupCodec, documents, Dispatchers.Default)
+        repository.importProductBytes("Produktnr.;Produkt\n123;New name\n456;Added".toByteArray())
+        val result = storage.withLock { storage.readAllForBackup() }
+        assertEquals(listOf("New name", "Existing name"), result.rows.map { it.productName })
+        assertEquals(listOf("123", "456"), result.products.map { it.barcode })
+        assertThrows(com.jrs.skannlet.data.importer.ProductCsvImportException::class.java) {
+            runBlocking { repository.importProductBytes("invalid csv".toByteArray()) }
+        }
+        assertEquals(result, storage.withLock { storage.readAllForBackup() })
+    }
+
     @Test fun createdProjectRecordsSelectedUser() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val documents = object : BackupDocumentIo {

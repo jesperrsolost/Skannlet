@@ -76,6 +76,10 @@ class AppViewModel internal constructor(
         resumePendingUpdateOrCheck()
     }
 
+    fun refreshProducts() {
+        launchSerialized { refresh() }
+    }
+
     fun clearMessage() {
         _uiState.update { it.copy(message = null) }
     }

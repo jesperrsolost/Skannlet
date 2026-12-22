@@ -115,6 +115,7 @@ fun ProfileRoute(
             },
             onDeleteProductsClick = { activeDialog = ProfileDialog.DeleteProducts },
             modifier = modifier,
+            syncContent = { ProductSyncCard() },
         )
 
         ProfilePage.About -> {

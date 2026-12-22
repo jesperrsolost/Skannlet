@@ -38,6 +38,7 @@ fun ProfileScreen(
     onImportProductsClick: () -> Unit,
     onDeleteProductsClick: () -> Unit,
     modifier: Modifier = Modifier,
+    syncContent: @Composable () -> Unit = {},
 ) {
     LazyColumn(
         state = rememberUserListState(),
@@ -68,6 +69,7 @@ fun ProfileScreen(
                 onDeleteProductsClick = onDeleteProductsClick,
             )
         }
+        item { syncContent() }
         item {
             LabelPrinterCard(
                 state = labelPrinterState,
