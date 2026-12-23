@@ -36,7 +36,7 @@ internal fun ProductSyncCard() {
     val context = LocalContext.current
     CsvSyncCard(
         title = "Automatisk produktliste",
-        description = "Bruk en offentlig nedlastingslenke til produktliste.csv. Alle med lenken kan lese filen.",
+        description = "Bruk en offentlig sharepointlenke til produktliste.csv.",
         preferences = ProductSync::preferences,
         onSave = { url, enabled -> ProductSync.configure(context, url, enabled) },
         onRefresh = { ProductSync.enqueue(context, replace = true) },
@@ -48,7 +48,7 @@ internal fun ProjectSyncCard() {
     val context = LocalContext.current
     CsvSyncCard(
         title = "Automatisk prosjektliste",
-        description = "Bruk en direkte nedlastingslenke til Prosjektliste.csv som fungerer uten innlogging.",
+        description = "Bruk en offentlig sharepointlenke til Prosjektliste.csv eller Prosjektliste.xlsx.",
         preferences = ProjectSync::preferences,
         onSave = { url, enabled -> ProjectSync.configure(context, url, enabled) },
         onRefresh = { ProjectSync.enqueue(context, replace = true) },

@@ -92,8 +92,7 @@ class ProjectSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         val (configuration, url) = ProjectSync.source(applicationContext) ?: return@withLock Result.success()
         try {
             val csv = withContext(Dispatchers.IO) {
-                downloadCsv(url, listName = "Prosjektlisten").decodeToString(throwOnInvalidSequence = true)
-                    .also { ProjectCatalog.parse(it) }
+                ProjectCatalog.validatedCsv(downloadListFile(url, "Prosjektlisten", "CSV eller XLSX"))
             }
             currentCoroutineContext().ensureActive()
             ProjectSync.publish(applicationContext, configuration, csv, error = null)

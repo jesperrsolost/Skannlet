@@ -61,7 +61,7 @@ class ProductSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
         val url = ProductSync.url(applicationContext)
         if (!ProductSync.enabled(applicationContext) || url.isBlank()) return@withLock Result.success()
         try {
-            val bytes = withContext(Dispatchers.IO) { downloadCsv(url) }
+            val bytes = withContext(Dispatchers.IO) { downloadListFile(url, "Produktlisten", "CSV") }
             if (!ProductSync.enabled(applicationContext) || ProductSync.url(applicationContext) != url) return@withLock Result.success()
             // Reimport even when unchanged: a manual import, restore or deletion can change local data.
             ScannerRepository(applicationContext).importProductBytes(bytes)
@@ -82,7 +82,7 @@ class ProductSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 }
 
-internal fun downloadCsv(address: String, listName: String = "Produktlisten"): ByteArray {
+internal fun downloadListFile(address: String, listName: String, fileTypes: String): ByteArray {
     var url = URL(address)
     repeat(6) {
         require(url.protocol.equals("https", ignoreCase = true) && url.host.isNotBlank()) { "Lenken må bruke HTTPS." }
@@ -97,7 +97,7 @@ internal fun downloadCsv(address: String, listName: String = "Produktlisten"): B
                 url = URL(url, location)
             } else {
                 require(status in 200..299) { "Nedlasting feilet (HTTP $status)." }
-                require(!connection.contentType.orEmpty().contains("text/html", ignoreCase = true)) { "Lenken returnerte en nettside i stedet for CSV." }
+                require(!connection.contentType.orEmpty().contains("text/html", ignoreCase = true)) { "Lenken returnerte en nettside i stedet for $fileTypes." }
                 return connection.inputStream.use { input ->
                     val output = java.io.ByteArrayOutputStream()
                     val buffer = ByteArray(8192)
