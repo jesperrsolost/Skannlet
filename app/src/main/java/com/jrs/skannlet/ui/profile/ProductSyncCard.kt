@@ -1,5 +1,6 @@
 package com.jrs.skannlet.ui.profile
 
+import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.jrs.skannlet.data.sync.ProductSync
+import com.jrs.skannlet.data.sync.ProjectSync
 import java.net.URI
 import java.text.DateFormat
 import java.util.Date
@@ -32,9 +34,39 @@ import java.util.Date
 @Composable
 internal fun ProductSyncCard() {
     val context = LocalContext.current
-    val prefs = remember(context) { ProductSync.preferences(context) }
-    var url by rememberSaveable { mutableStateOf(ProductSync.url(context)) }
-    var enabled by rememberSaveable { mutableStateOf(ProductSync.enabled(context)) }
+    CsvSyncCard(
+        title = "Automatisk produktliste",
+        description = "Bruk en offentlig nedlastingslenke til produktliste.csv. Alle med lenken kan lese filen.",
+        preferences = ProductSync::preferences,
+        onSave = { url, enabled -> ProductSync.configure(context, url, enabled) },
+        onRefresh = { ProductSync.enqueue(context, replace = true) },
+    )
+}
+
+@Composable
+internal fun ProjectSyncCard() {
+    val context = LocalContext.current
+    CsvSyncCard(
+        title = "Automatisk prosjektliste",
+        description = "Bruk en direkte nedlastingslenke til Prosjektliste.csv som fungerer uten innlogging.",
+        preferences = ProjectSync::preferences,
+        onSave = { url, enabled -> ProjectSync.configure(context, url, enabled) },
+        onRefresh = { ProjectSync.enqueue(context, replace = true) },
+    )
+}
+
+@Composable
+private fun CsvSyncCard(
+    title: String,
+    description: String,
+    preferences: (Context) -> SharedPreferences,
+    onSave: (String, Boolean) -> Unit,
+    onRefresh: () -> Unit,
+) {
+    val context = LocalContext.current
+    val prefs = remember(context, preferences) { preferences(context) }
+    var url by rememberSaveable { mutableStateOf(prefs.getString("url", "").orEmpty()) }
+    var enabled by rememberSaveable { mutableStateOf(prefs.getBoolean("enabled", false)) }
     var revision by remember { mutableIntStateOf(0) }
     DisposableEffect(prefs) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> revision++ }
@@ -46,19 +78,20 @@ internal fun ProductSyncCard() {
     }
     // Read on every preference change to include updates made by background work.
     val lastSuccess = remember(revision) { prefs.getLong("last_success", 0) }
+    val savedEnabled = remember(revision) { prefs.getBoolean("enabled", false) }
     val error = remember(revision) { prefs.getString("error", null) }
     ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Automatisk produktliste", style = MaterialTheme.typography.titleMedium)
-            Text("Bruk en offentlig nedlastingslenke til produktliste.csv. Alle med lenken kan lese filen.")
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(description)
             OutlinedTextField(value = url, onValueChange = { url = it }, label = { Text("Sharepoint-Lenke") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Switch(checked = enabled, onCheckedChange = { enabled = it })
                 Text(if (enabled) "Automatisk oppdatering på" else "Automatisk oppdatering av")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(enabled = !enabled || validUrl, onClick = { ProductSync.configure(context, url.trim(), enabled) }) { Text("Lagre") }
-                OutlinedButton(enabled = ProductSync.enabled(context), onClick = { ProductSync.enqueue(context, replace = true) }) { Text("Oppdater nå") }
+                Button(enabled = !enabled || validUrl, onClick = { onSave(url.trim(), enabled) }) { Text("Lagre") }
+                OutlinedButton(enabled = savedEnabled, onClick = onRefresh) { Text("Oppdater nå") }
             }
             if (lastSuccess > 0) Text("Sist oppdatert: ${DateFormat.getDateTimeInstance().format(Date(lastSuccess))}")
             if (error != null) Text("Oppdatering feilet: $error", color = MaterialTheme.colorScheme.error)

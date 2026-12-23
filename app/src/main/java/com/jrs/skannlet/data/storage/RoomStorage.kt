@@ -21,6 +21,7 @@ import com.jrs.skannlet.data.model.Product
 import com.jrs.skannlet.data.model.ScanCollection
 import com.jrs.skannlet.data.model.ScanRow
 import com.jrs.skannlet.data.model.StoredAppState
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -52,6 +53,7 @@ internal interface AppDataDao {
     @Query("SELECT * FROM users ORDER BY position") suspend fun users(): List<UserEntity>
     @Query("SELECT * FROM collections ORDER BY position") suspend fun collections(): List<CollectionEntity>
     @Query("SELECT * FROM scan_rows ORDER BY position") suspend fun rows(): List<RowEntity>
+    @Query("SELECT * FROM products ORDER BY position") fun observeProducts(): Flow<List<ProductEntity>>
     @Query("SELECT * FROM products ORDER BY position") suspend fun products(): List<ProductEntity>
     @Query("SELECT * FROM app_state WHERE `key` = 0") suspend fun state(): StateEntity?
     @Query("SELECT * FROM storage_metadata WHERE `key` = 'initialized'") suspend fun initialized(): MetadataEntity?
@@ -110,6 +112,7 @@ internal class RoomStorage(
     suspend fun updateRow(row: RowEntity) = dao.updateRow(row)
     suspend fun updateCollection(collection: CollectionEntity) = dao.updateCollection(collection)
     suspend fun appendRow(row: ScanRow) = dao.insertRow(RowEntity(dao.nextRowPosition(), row))
+    fun observeProducts() = dao.observeProducts()
     suspend fun productCount(): Int = dao.productCount()
     suspend fun readSummary(): StorageReadResult = StorageReadResult(StoredData(
         users = dao.users().map { it.value }, collections = dao.collections().map { it.value },

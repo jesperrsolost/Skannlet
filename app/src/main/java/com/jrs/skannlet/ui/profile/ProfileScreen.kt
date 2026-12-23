@@ -37,6 +37,7 @@ fun ProfileScreen(
     onSetActiveUser: (String) -> Unit,
     onImportProductsClick: () -> Unit,
     onDeleteProductsClick: () -> Unit,
+    onOpenItemList: () -> Unit,
     modifier: Modifier = Modifier,
     syncContent: @Composable () -> Unit = {},
 ) {
@@ -68,6 +69,9 @@ fun ProfileScreen(
                 onImportProductsClick = onImportProductsClick,
                 onDeleteProductsClick = onDeleteProductsClick,
             )
+        }
+        item {
+            OutlinedButton(onClick = withUserActivity(onOpenItemList)) { Text("Vareliste") }
         }
         item { syncContent() }
         item {
@@ -120,5 +124,6 @@ private fun ProfileScreenPreview() {
         onSetActiveUser = {},
         onImportProductsClick = {},
         onDeleteProductsClick = {},
+        onOpenItemList = {},
     )
 }

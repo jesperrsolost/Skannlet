@@ -15,11 +15,13 @@ import com.jrs.skannlet.ui.collections.CollectionDetailRoute
 import com.jrs.skannlet.ui.collections.CollectionsRoute
 import com.jrs.skannlet.ui.profile.ProfileRoute
 import com.jrs.skannlet.ui.scan.ScanRoute
+import com.jrs.skannlet.ui.itemlist.ItemListRoute
 
 object AppRoutes {
     const val Collections = "collections"
     const val Scan = "scan"
     const val Profile = "profile"
+    const val ItemList = "itemList"
     const val CollectionDetail = "collection/{collectionId}"
 
     fun collectionDetail(collectionId: String): String = "collection/${Uri.encode(collectionId)}"
@@ -97,6 +99,7 @@ fun AppNavGraph(
                 onSetInactivityTimeout = viewModel::setInactivityTimeout,
                 onImportProducts = viewModel::importProducts,
                 onDeleteProducts = viewModel::deleteProducts,
+                onOpenItemList = { navController.navigate(AppRoutes.ItemList) },
                 onSavePrinterEndpoint = viewModel::savePrinterEndpoint,
                 onTestPrinterConnection = viewModel::testPrinterConnection,
                 onSelectLabelFormat = viewModel::selectLabelFormat,
@@ -105,6 +108,13 @@ fun AppNavGraph(
                 onCheckForUpdates = viewModel::showUpdateUiOrCheck,
                 onRequestBackup = { viewModel.requestAppDataBackup() },
                 onRestoreBackup = viewModel::restoreAppDataBackup,
+            )
+        }
+        composable(AppRoutes.ItemList) {
+            ItemListRoute(
+                printing = viewModel.isPrintingItemList,
+                onPrint = viewModel::printItemList,
+                onBack = { navController.popBackStack() },
             )
         }
         composable(
@@ -145,6 +155,6 @@ fun AppNavGraph(
 
 fun selectedTopLevelRoute(route: String?): String = when {
     route == AppRoutes.Scan -> AppRoutes.Scan
-    route == AppRoutes.Profile -> AppRoutes.Profile
+    route == AppRoutes.Profile || route == AppRoutes.ItemList -> AppRoutes.Profile
     else -> AppRoutes.Collections
 }

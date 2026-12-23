@@ -82,7 +82,7 @@ class ProductSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
     }
 }
 
-internal fun downloadCsv(address: String): ByteArray {
+internal fun downloadCsv(address: String, listName: String = "Produktlisten"): ByteArray {
     var url = URL(address)
     repeat(6) {
         require(url.protocol.equals("https", ignoreCase = true) && url.host.isNotBlank()) { "Lenken må bruke HTTPS." }
@@ -104,7 +104,7 @@ internal fun downloadCsv(address: String): ByteArray {
                     while (true) {
                         val count = input.read(buffer)
                         if (count < 0) break
-                        require(output.size() + count <= 20 * 1024 * 1024) { "Produktlisten er for stor." }
+                        require(output.size() + count <= 20 * 1024 * 1024) { "$listName er for stor." }
                         output.write(buffer, 0, count)
                     }
                     output.toByteArray()

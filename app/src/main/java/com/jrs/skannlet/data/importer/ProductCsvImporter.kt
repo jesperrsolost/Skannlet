@@ -20,7 +20,7 @@ object ProductCsvImporter {
     fun parse(csvText: String): ProductImportResult {
         val normalizedText = csvText.removePrefix("\uFEFF")
         val delimiter = detectDelimiter(normalizedText)
-        val records = parseRecords(normalizedText, delimiter)
+        val records = parseCsvRecords(normalizedText, delimiter)
             .filter { record -> record.any { it.isNotBlank() } }
         val header = records.firstOrNull()
             ?: throw ProductCsvImportException("Produktlisten er tom.")
@@ -83,63 +83,6 @@ object ProductCsvImporter {
         return count
     }
 
-    private fun parseRecords(text: String, delimiter: Char): List<List<String>> {
-        val records = mutableListOf<List<String>>()
-        val record = mutableListOf<String>()
-        val field = StringBuilder()
-        var inQuotes = false
-        var closedQuote = false
-        var index = 0
-
-        fun finishField() {
-            record += field.toString()
-            field.clear()
-            closedQuote = false
-        }
-
-        fun finishRecord() {
-            finishField()
-            records += record.toList()
-            record.clear()
-        }
-
-        while (index < text.length) {
-            val char = text[index]
-            when {
-                char == '"' -> {
-                    if (inQuotes && text.getOrNull(index + 1) == '"') {
-                        field.append('"')
-                        index++
-                    } else if (inQuotes) {
-                        inQuotes = false
-                        closedQuote = true
-                    } else {
-                        if (field.isNotEmpty() || closedQuote) throw ProductCsvImportException("Ugyldig sitatfelt i produktlisten.")
-                        inQuotes = true
-                    }
-                }
-                char == delimiter && !inQuotes -> finishField()
-                (char == '\n' || char == '\r') && !inQuotes -> {
-                    finishRecord()
-                    if (char == '\r' && text.getOrNull(index + 1) == '\n') {
-                        index++
-                    }
-                }
-                else -> {
-                    if (closedQuote) throw ProductCsvImportException("Ugyldig tekst etter sitatfelt i produktlisten.")
-                    field.append(char)
-                }
-            }
-            index++
-        }
-
-        if (inQuotes) throw ProductCsvImportException("Produktlisten inneholder et uavsluttet sitatfelt.")
-        if (field.isNotEmpty() || record.isNotEmpty()) {
-            finishRecord()
-        }
-        return records
-    }
-
     private fun List<String>.indexOfHeader(acceptedHeaders: Set<String>): Int = indexOfFirst { header ->
         header.normalizeHeader() in acceptedHeaders
     }
@@ -174,3 +117,60 @@ private fun ByteArray.startsWithUtf8Bom(): Boolean =
 private val UTF8_BOM = byteArrayOf(0xEF.toByte(), 0xBB.toByte(), 0xBF.toByte())
 private const val UTF8_BOM_SIZE = 3
 private val WINDOWS_1252 = java.nio.charset.Charset.forName("windows-1252")
+
+internal fun parseCsvRecords(text: String, delimiter: Char): List<List<String>> {
+    val records = mutableListOf<List<String>>()
+    val record = mutableListOf<String>()
+    val field = StringBuilder()
+    var inQuotes = false
+    var closedQuote = false
+    var index = 0
+
+    fun finishField() {
+        record += field.toString()
+        field.clear()
+        closedQuote = false
+    }
+
+    fun finishRecord() {
+        finishField()
+        records += record.toList()
+        record.clear()
+    }
+
+    while (index < text.length) {
+        val char = text[index]
+        when {
+            char == '"' -> {
+                if (inQuotes && text.getOrNull(index + 1) == '"') {
+                    field.append('"')
+                    index++
+                } else if (inQuotes) {
+                    inQuotes = false
+                    closedQuote = true
+                } else {
+                    if (field.isNotEmpty() || closedQuote) throw ProductCsvImportException("Ugyldig sitatfelt i CSV-filen.")
+                    inQuotes = true
+                }
+            }
+            char == delimiter && !inQuotes -> finishField()
+            (char == '\n' || char == '\r') && !inQuotes -> {
+                finishRecord()
+                if (char == '\r' && text.getOrNull(index + 1) == '\n') {
+                    index++
+                }
+            }
+            else -> {
+                if (closedQuote) throw ProductCsvImportException("Ugyldig tekst etter sitatfelt i CSV-filen.")
+                field.append(char)
+            }
+        }
+        index++
+    }
+
+    if (inQuotes) throw ProductCsvImportException("CSV-filen inneholder et uavsluttet sitatfelt.")
+    if (field.isNotEmpty() || record.isNotEmpty()) {
+        finishRecord()
+    }
+    return records
+}

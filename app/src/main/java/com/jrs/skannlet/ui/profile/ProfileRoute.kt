@@ -1,5 +1,8 @@
 package com.jrs.skannlet.ui.profile
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
@@ -65,6 +68,7 @@ fun ProfileRoute(
     onSetInactivityTimeout: (Int) -> Unit,
     onImportProducts: (Uri) -> Unit,
     onDeleteProducts: () -> Unit,
+    onOpenItemList: () -> Unit,
     onSavePrinterEndpoint: (String, Int) -> Unit,
     onTestPrinterConnection: (String, Int) -> Unit,
     onSelectLabelFormat: (String) -> Unit,
@@ -115,7 +119,15 @@ fun ProfileRoute(
             },
             onDeleteProductsClick = { activeDialog = ProfileDialog.DeleteProducts },
             modifier = modifier,
-            syncContent = { ProductSyncCard() },
+            onOpenItemList = onOpenItemList,
+            syncContent = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    ProductSyncCard()
+                    ProjectSyncCard()
+                }
+            },
         )
 
         ProfilePage.About -> {

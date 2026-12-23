@@ -2,11 +2,15 @@ package com.jrs.skannlet.app
 
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.jrs.skannlet.BuildConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.jrs.skannlet.data.export.CollectionPrintDocument
+import com.jrs.skannlet.data.model.Product
 import com.jrs.skannlet.data.repository.AppSnapshot
 import com.jrs.skannlet.data.repository.DeletedCollection
 import com.jrs.skannlet.data.repository.DeletedScanRow
@@ -668,9 +672,33 @@ class AppViewModel internal constructor(
         }
     }
 
+    var isPrintingItemList by mutableStateOf(false)
+        private set
+
+    internal fun printItemList(items: List<Product>) {
+        if (isPrintingItemList || _uiState.value.labelPrinter.printingRowId != null || items.isEmpty()) return
+        isPrintingItemList = true
+        viewModelScope.launch {
+            var sent = 0
+            try {
+                for (item in items) {
+                    val result = labelPrinterManager.printLabel(LabelPrintData(barcode = item.barcode))
+                    result.exceptionOrNull()?.let { error ->
+                        _effects.send(AppEffect.ShowSnackbar("$sent etiketter sendt. ${error.printerErrorMessage()}"))
+                        return@launch
+                    }
+                    sent++
+                }
+                _effects.send(AppEffect.ShowSnackbar("$sent etiketter sendt til skriveren."))
+            } finally {
+                isPrintingItemList = false
+            }
+        }
+    }
+
     fun printLabel(rowId: String) {
         val state = _uiState.value
-        if (state.labelPrinter.printingRowId != null) return
+        if (isPrintingItemList || state.labelPrinter.printingRowId != null) return
         val row = state.collections.detail?.rows?.firstOrNull { it.id == rowId }
         if (row == null) {
             _uiState.update { it.copy(message = "Varen finnes ikke lenger.") }

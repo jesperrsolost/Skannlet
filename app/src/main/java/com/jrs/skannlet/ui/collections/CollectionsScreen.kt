@@ -4,7 +4,10 @@ import com.jrs.skannlet.app.rememberUserListState
 import com.jrs.skannlet.app.withUserActivity
 import com.jrs.skannlet.app.LocalUserActivity
 
+import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -29,6 +32,9 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -44,9 +51,14 @@ import com.jrs.skannlet.R
 import com.jrs.skannlet.app.CollectionListItemUiState
 import com.jrs.skannlet.app.CollectionsUiState
 import com.jrs.skannlet.app.UserUiState
+import com.jrs.skannlet.data.sync.CatalogProject
+import com.jrs.skannlet.data.sync.ProjectCatalog
+import com.jrs.skannlet.data.sync.ProjectSync
 import com.jrs.skannlet.ui.components.AppHeader
 import com.jrs.skannlet.ui.components.UserPickerDialog
 import com.jrs.skannlet.util.formatDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun CollectionsRoute(
@@ -203,18 +215,52 @@ private fun CreateCollectionDialog(
 ) {
     val recordUserActivity = LocalUserActivity.current
     var name by rememberSaveable { mutableStateOf("") }
+    var showSuggestions by rememberSaveable { mutableStateOf(true) }
+    val context = LocalContext.current.applicationContext
+    val prefs = remember(context) { ProjectSync.preferences(context) }
+    var catalogRevision by remember { mutableIntStateOf(0) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == ProjectSync.CATALOG_KEY) catalogRevision++
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val projects by produceState(emptyList<CatalogProject>(), context, catalogRevision) {
+        value = withContext(Dispatchers.IO) { ProjectSync.loadCatalog(context) }
+    }
+    val suggestions = remember(projects, name, showSuggestions) {
+        if (showSuggestions) ProjectCatalog.suggestions(projects, name) else emptyList()
+    }
 
     AlertDialog(
         onDismissRequest = withUserActivity(onDismiss),
         title = { Text("Nytt prosjekt") },
         text = {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { recordUserActivity(); name = it },
-                label = { Text("Navn på prosjekt") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        recordUserActivity()
+                        name = it
+                        showSuggestions = true
+                    },
+                    label = { Text("Navn på prosjekt") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                suggestions.forEach { project ->
+                    TextButton(
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = withUserActivity {
+                            name = project.title
+                            showSuggestions = false
+                        },
+                    ) {
+                        Text(project.title, modifier = Modifier.fillMaxWidth())
+                    }
+                }
+            }
         },
         confirmButton = {
             Button(

@@ -83,7 +83,9 @@ class NewProjectUserPickerTest {
             }
 
             openNameDialog()
-            assertTrue("Blank name should not advance", find("Neste")?.isEnabled == false)
+            awaitText("Neste")
+            val next = generateSequence(find("Neste")) { it.parent }
+            assertTrue("Blank name should not advance", next.any { !it.isEnabled })
             click("Avbryt")
             assertEquals(null, created.get())
 
@@ -93,6 +95,15 @@ class NewProjectUserPickerTest {
             awaitText("Velg prosjekttype")
             click("Avbryt")
             assertEquals(null, created.get())
+
+            openNameDialog()
+            setName("15262")
+            val suggestedTitle = "15262 – Jessheim Is og Flerbrukshall"
+            click(suggestedTitle)
+            click("Neste")
+            click("Utlevering")
+            assertEquals(suggestedTitle to false, created.get())
+            created.set(null)
 
             for ((label, isReturn) in listOf("Utlevering" to false, "Retur" to true)) {
                 openNameDialog()
@@ -107,17 +118,24 @@ class NewProjectUserPickerTest {
 
     private fun setName(name: String) {
         awaitText("Navn på prosjekt")
-        val field = find("Navn på prosjekt")
+        val deadline = SystemClock.elapsedRealtime() + 5_000
+        var field = findNode { it.isEditable }
+        while (field == null && SystemClock.elapsedRealtime() < deadline) {
+            SystemClock.sleep(30)
+            field = findNode { it.isEditable }
+        }
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, name)
         }
         assertTrue("Could not enter project name", field?.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args) == true)
     }
 
-    private fun find(text: String): AccessibilityNodeInfo? {
+    private fun find(text: String): AccessibilityNodeInfo? = findNode { it.text?.toString() == text }
+
+    private fun findNode(matches: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         val root = InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow ?: return null
         fun search(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-            if (node.text?.toString() == text) return node
+            if (matches(node)) return node
             for (index in 0 until node.childCount) {
                 node.getChild(index)?.let { child -> search(child)?.let { return it } }
             }
@@ -133,9 +151,14 @@ class NewProjectUserPickerTest {
     }
 
     private fun click(text: String) {
-        awaitText(text)
-        var node = find(text)
-        while (node != null && !node.isClickable) node = node.parent
-        assertTrue("Could not click $text", node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true)
+        val deadline = SystemClock.elapsedRealtime() + 5_000
+        do {
+            val button = generateSequence(find(text)) { it.parent }.firstOrNull { it.isClickable }
+            if (button?.isEnabled == true &&
+                button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            ) return
+            SystemClock.sleep(30)
+        } while (SystemClock.elapsedRealtime() < deadline)
+        throw AssertionError("Could not click $text")
     }
 }

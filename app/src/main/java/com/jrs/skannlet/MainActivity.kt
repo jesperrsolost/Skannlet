@@ -3,6 +3,7 @@ package com.jrs.skannlet
 import android.os.Bundle
 import android.content.SharedPreferences
 import com.jrs.skannlet.data.sync.ProductSync
+import com.jrs.skannlet.data.sync.ProjectSync
 import android.view.MotionEvent
 import android.view.KeyEvent
 import androidx.activity.viewModels
@@ -33,6 +34,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         appViewModel.checkInactivity()
         ProductSync.enqueue(this)
+        ProjectSync.enqueue(this)
     }
 
     override fun onDestroy() {
